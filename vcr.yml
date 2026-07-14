@@ -1,0 +1,22 @@
+project:
+    name: vonage-network-features-demo
+instance:
+    name: dev
+    runtime: nodejs22
+    region: aws.apse1
+    application-id: 9d446f40-387b-4c34-88e9-057991b91950
+    entrypoint: [node, server/index.js]
+    build-script: "./build.sh"
+    environment:
+        - name: VONAGE_API_KEY
+          secret: VONAGE_API_KEY
+        - name: VONAGE_API_SECRET
+          secret: VONAGE_API_SECRET
+        - name: VONAGE_API_HOST
+          value: "api-eu.vonage.com"
+        - name: VITE_PIN_CODE
+          secret: VITE_PIN_CODE
+    secrets:
+        - VONAGE_API_KEY
+        - VONAGE_API_SECRET
+        - VITE_PIN_CODE
