@@ -21,7 +21,6 @@ This demo uses the **Virtual Operator** to test all Network Features without act
 | **Device & Quality** | Device Location Retrieval | `/api/device-location` |
 | | Quality on Demand (QoD) | `/api/qod` |
 | **Verify** | Silent Authentication | `/api/silent-auth` |
-| | Advanced Silent Authentication | `/api/advanced-silent-auth` |
 
 ### Architecture
 
@@ -167,7 +166,6 @@ The following features support automatic polling (every 2 seconds):
 
 - **Quality on Demand (QoD)**: Auto-polls status after receiving `request_id`
 - **Silent Authentication**: Polls until authentication completes
-- **Advanced Silent Authentication**: Auto-fetches extended auth results
 
 Use the "Refresh Status" button for manual status checks.
 
@@ -203,9 +201,6 @@ Use the "Refresh Status" button for manual status checks.
 
 **Verify**
 - Silent Authentication
-  - API Overview: [Guide](https://developer.vonage.com/en/verify/guides/silent-authentication)
-  - API Reference: [Reference](https://developer.vonage.com/en/api/verify.v2)
-- Advanced Silent Authentication
   - API Overview: [Guide](https://developer.vonage.com/en/verify/guides/silent-authentication)
   - API Reference: [Reference](https://developer.vonage.com/en/api/verify.v2)
 

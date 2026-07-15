@@ -21,7 +21,6 @@ Vonage Network Featuresは、モバイルオペレーターが提供するキャ
 | **Device & Quality** | Device Location Retrieval | `/api/device-location` |
 | | Quality on Demand (QoD) | `/api/qod` |
 | **Verify** | Silent Authentication | `/api/silent-auth` |
-| | Advanced Silent Authentication | `/api/advanced-silent-auth` |
 
 ### アーキテクチャ
 
@@ -167,7 +166,6 @@ npm start
 
 - **Quality on Demand (QoD)**: `request_id` を取得後、自動でステータス確認を継続
 - **Silent Authentication**: 認証結果が完了するまで自動ポーリング
-- **Advanced Silent Authentication**: 拡張認証の結果を自動取得
 
 「Refresh Status」ボタンで手動でステータス確認も可能です。
 
@@ -203,9 +201,6 @@ npm start
 
 **Verify**
 - Silent Authentication
-  - API概要: [Guide](https://developer.vonage.com/en/verify/guides/silent-authentication)
-  - API Reference: [Reference](https://developer.vonage.com/en/api/verify.v2)
-- Advanced Silent Authentication
   - API概要: [Guide](https://developer.vonage.com/en/verify/guides/silent-authentication)
   - API Reference: [Reference](https://developer.vonage.com/en/api/verify.v2)
 
