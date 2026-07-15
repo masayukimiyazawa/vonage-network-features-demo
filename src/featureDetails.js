@@ -276,9 +276,9 @@ export const featureDetails = {
     Backend->>Vonage: POST /v1/device-location
     Vonage->>MNO: Cell Tower Triangulation
     Note right of MNO: Retrieve device position via network
-    MNO-->>Vonage: Coordinates + accuracy
+    MNO-->>Vonage: Coordinates + radius
     Note right of Vonage: Format location data
-    Vonage-->>Backend: { latitude, longitude, accuracy }
+    Vonage-->>Backend: { last_location_time, location: { type, center, radius_meters } }
     Backend-->>App: 200 OK + Location Data
     alt location retrieved
       App->>User: Display location on map
@@ -291,8 +291,8 @@ export const featureDetails = {
         description: 'Retrieves the last known location of a SIM-enabled device using cellular network triangulation (cell tower signals). No GPS or app permissions required.',
       },
       {
-        title: '2. Accuracy Information',
-        description: 'Returns an `accuracy` value (in meters) indicating the precision of the location. Urban areas with more cell towers provide better accuracy (50-200m) vs rural (500m+).',
+        title: '2. Location Format',
+        description: 'Returns location as a CIRCLE (center coordinates + radius) or POLYGON (array of coordinates). Includes `last_location_time` showing when the location was last determined.',
       },
       {
         title: '3. Network-Based vs GPS',
@@ -317,33 +317,33 @@ export const featureDetails = {
     User->>App: Request optimized network performance
     App->>Backend: POST /api/qod { msisdn, country }
     Backend->>Vonage: POST /qod/v0.1/sessions (Create Session)
-    Vonage->>MNO: Apply QoD Profile to Traffic
+    Vonage->>MNO: Apply QoS Profile to Traffic
     Note right of MNO: Optimize throughput, latency, jitter
     MNO-->>Vonage: QoD session activated
-    Vonage-->>Backend: { session_id, status: active }
-    Backend-->>App: 200 OK + session_id
+    Vonage-->>Backend: { id, qos_profile, status: REQUESTED }
+    Backend-->>App: 200 OK + session details
     Note over App: Poll for session status
-    App->>Backend: GET /api/qod/{session_id}
-    Backend->>Vonage: GET /qod/v0.1/sessions/{session_id}
-    Vonage-->>Backend: { status: completed, result }
+    App->>Backend: GET /api/qod/{id}
+    Backend->>Vonage: GET /qod/v0.1/sessions/{id}
+    Vonage-->>Backend: { id, status: AVAILABLE, duration }
     Backend-->>App: Final QoD Result
-    alt session_status = active
+    alt status = AVAILABLE
       App->>User: Network optimized - Proceed with enhanced performance
-    else session_status = failed
+    else status = UNAVAILABLE
       App->>User: Fallback to best-effort network
     end`,
     keyPoints: [
       {
         title: '1. Network Performance Optimization',
-        description: 'Tells the mobile network your desired application performance characteristics using a QoD profile. The network applies optimized throughput, latency, and jitter settings to your traffic.',
+        description: 'Tells the mobile network your desired application performance characteristics using a QoS profile. The network applies optimized throughput, latency, and jitter settings to your traffic.',
       },
       {
-        title: '2. QoD Profiles',
-        description: 'Choose a QoD profile that matches your application needs (e.g., streaming, gaming, real-time communication). Profiles adjust network characteristics to provide consistent service quality.',
+        title: '2. QoS Profiles',
+        description: 'Choose a QoS profile that matches your application needs (e.g., LOW_LATENCY for real-time, HIGH_SPEED_BUNDLED for streaming). Profiles adjust network characteristics to provide consistent service quality.',
       },
       {
         title: '3. Session-Based Model',
-        description: 'QoD creates a session (POST, returns `session_id`) representing your network flow with the applied QoD profile. The network honors the request for the duration of the session.',
+        description: 'QoD creates a session (POST, returns `id`) representing your network flow with the applied QoS profile. The network honors the request for the duration of the session.',
       },
       {
         title: '4. Use Cases',

@@ -186,27 +186,27 @@ const CARRIER_RESPONSE = {
 }
 
 const DEVICE_LOCATION_RESPONSES = {
-  '990123400': { latitude: 51.5074, longitude: -0.1278, accuracy: 100, status: { code: 'OK', message: 'Success' } },
-  '990123411': { latitude: 48.8566, longitude: 2.3522, accuracy: 150, status: { code: 'OK', message: 'Success' } },
-  '990123422': { latitude: 40.4168, longitude: -3.7038, accuracy: 200, status: { code: 'OK', message: 'Success' } },
-  '990123433': { latitude: 52.3676, longitude: 4.9041, accuracy: 120, status: { code: 'OK', message: 'Success' } },
-  '990123444': { latitude: -22.9068, longitude: -43.1729, accuracy: 180, status: { code: 'OK', message: 'Success' } },
-  '990123455': { latitude: 35.6762, longitude: 139.6503, accuracy: 250, status: { code: 'OK', message: 'Success' } },
-  '990123466': { latitude: 41.9028, longitude: 12.4964, accuracy: 90, status: { code: 'OK', message: 'Success' } },
-  '990123477': { latitude: 52.52, longitude: 13.405, accuracy: 110, status: { code: 'OK', message: 'Success' } },
-  '990123488': { latitude: 37.7749, longitude: -122.4194, accuracy: 300, status: { code: 'OK', message: 'Success' } },
+  '990123400': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.707815, longitude: 7.12874 }, radius_meters: 200 } },
+  '990123411': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.722112, longitude: 7.113625 }, radius_meters: 200 } },
+  '990123422': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.737057, longitude: 7.101254 }, radius_meters: 200 } },
+  '990123433': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.724535, longitude: 7.09315 }, radius_meters: 200 } },
+  '990123444': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.701605, longitude: 7.103051 }, radius_meters: 200 } },
+  '990123455': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.701605, longitude: 7.103051 }, radius_meters: 200 } },
+  '990123466': { last_location_time: new Date().toISOString(), location: { type: 'POLYGON', coordinates: [{ latitude: 50.732896, longitude: 7.102896 }, { latitude: 50.731849, longitude: 7.104989 }, { latitude: 50.732545, longitude: 7.105906 }, { latitude: 50.733659, longitude: 7.103809 }] } },
+  '990123477': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 28.4256, longitude: -81.46888 }, radius_meters: 200 } },
+  '990123488': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 39.013607, longitude: -94.537209 }, radius_meters: 200 } },
 }
 
 const QOD_RESPONSES = {
-  '990123400': { session_status: 'active', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
-  '990123411': { session_status: 'active', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
-  '990123422': { session_status: 'active', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
-  '990123433': { session_status: 'failed', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
-  '990123444': { session_status: 'failed', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
-  '990123455': { session_status: 'active', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
-  '990123466': { session_status: 'failed', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
-  '990123477': { session_status: 'failed', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
-  '990123488': { session_status: 'failed', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
+  '990123400': { qos_profile: 'LOW_LATENCY', status: 'AVAILABLE', duration: 3600 },
+  '990123411': { qos_profile: 'LOW_LATENCY', status: 'AVAILABLE', duration: 3600 },
+  '990123422': { qos_profile: 'LOW_LATENCY', status: 'AVAILABLE', duration: 3600 },
+  '990123433': { qos_profile: 'LOW_LATENCY', status: 'UNAVAILABLE', statusInfo: 'NETWORK_TERMINATED' },
+  '990123444': { qos_profile: 'LOW_LATENCY', status: 'UNAVAILABLE', statusInfo: 'NETWORK_TERMINATED' },
+  '990123455': { qos_profile: 'LOW_LATENCY', status: 'AVAILABLE', duration: 3600 },
+  '990123466': { qos_profile: 'LOW_LATENCY', status: 'UNAVAILABLE', statusInfo: 'NETWORK_TERMINATED' },
+  '990123477': { qos_profile: 'LOW_LATENCY', status: 'UNAVAILABLE', statusInfo: 'NETWORK_TERMINATED' },
+  '990123488': { qos_profile: 'LOW_LATENCY', status: 'UNAVAILABLE', statusInfo: 'NETWORK_TERMINATED' },
   '990123499': { status: { code: 'NOT_FOUND', message: 'Unknown phone number.' } },
 }
 
@@ -298,11 +298,26 @@ function storePollResult(requestId, feature, msisdn) {
   const responseData = responseMap[feature]
   const result = responseData?.[msisdn] || { status: { code: 'OK', message: 'Success' } }
   const insightKey = getInsightKey(feature)
-  deterministicResults.set(requestId, {
-    request_id: requestId,
-    status: 'completed',
-    [insightKey]: result,
-  })
+  
+  if (feature === 'qod') {
+    const now = new Date()
+    const expiresAt = new Date(now.getTime() + (result.duration || 3600) * 1000)
+    deterministicResults.set(requestId, {
+      id: requestId,
+      qos_profile: result.qos_profile || 'LOW_LATENCY',
+      status: result.status || 'AVAILABLE',
+      started_at: now.toISOString(),
+      expires_at: expiresAt.toISOString(),
+      duration: result.duration || 3600,
+      ...(result.statusInfo && { statusInfo: result.statusInfo }),
+    })
+  } else {
+    deterministicResults.set(requestId, {
+      request_id: requestId,
+      status: 'completed',
+      [insightKey]: result,
+    })
+  }
 }
 
 function getPollResponse(requestId) {
@@ -547,9 +562,10 @@ router.post('/qod', async (req, res) => {
       })
       return res.json(response.data)
     } catch {
-      const requestId = crypto.randomUUID()
-      storePollResult(requestId, 'qod', req.body.msisdn)
-      return res.json({ request_id: requestId, status: 'pending' })
+      const sessionId = crypto.randomUUID()
+      storePollResult(sessionId, 'qod', req.body.msisdn)
+      const result = getPollResponse(sessionId)
+      return res.json(result)
     }
   } catch (error) {
     const { status, data } = safeError(error)
@@ -614,19 +630,17 @@ router.post('/silent-auth/:id/verify', async (req, res) => {
     
     const requestId = req.params.id
     const normalizedMsisdn = msisdn?.replace(/^\+/, '') || ''
+    const lastTwoDigits = normalizedMsisdn.slice(-2)
     const lastDigit = parseInt(normalizedMsisdn.slice(-1) || '0')
     
-    // Use SILENT_AUTH_RESPONSES map if available, otherwise fallback to digit logic
-    const mappedResponse = SILENT_AUTH_RESPONSES[normalizedMsisdn]
+    // Virtual Operator logic: even=completed, odd=user_rejected, 99=failed
     let status
-    if (mappedResponse) {
-      status = mappedResponse.authentication_status === 'AUTHENTICATED' ? 'completed' : 'failed'
-    } else if (normalizedMsisdn.endsWith('99')) {
+    if (lastTwoDigits === '99') {
       status = 'failed'
-    } else if (lastDigit % 2 === 1) {
-      status = 'user_rejected'
-    } else {
+    } else if (lastDigit % 2 === 0) {
       status = 'completed'
+    } else {
+      status = 'user_rejected'
     }
     
     return res.json({ 
