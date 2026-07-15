@@ -5,7 +5,7 @@ import { featureDetails } from '../featureDetails'
 import { testExamples } from '../testExamples'
 import { useLanguage } from '../i18n/LanguageContext'
 
-const COUNTRY_CODES = ['ES', 'DE', 'FR', 'IT', 'NL', 'GB', 'US', 'CA', 'BR']
+const COUNTRY_CODES = ['XX']
 const pendingRequests = new Map()
 
 let mermaidInstance = null
@@ -31,10 +31,11 @@ function FeatureDetail({ token }) {
   navigateRef.current = navigate
 
   const [msisdn, setMsisdn] = useState('')
-  const [country, setCountry] = useState('ES')
+  const [country, setCountry] = useState('XX')
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [diagramTab, setDiagramTab] = useState('sync')
 
   // Polling state
   const [pollId, setPollId] = useState(null)
@@ -54,21 +55,27 @@ function FeatureDetail({ token }) {
   const mermaidSvgCache = useRef({})
   const currentDiagramId = useRef(null)
 
+  const hasMultiDiagrams = feature?.id && featureDetails[feature.id]?.diagrams
+  const currentDiagram = hasMultiDiagrams
+    ? featureDetails[feature.id].diagrams[diagramTab]
+    : featureDetails[feature.id]?.diagram ? { diagram: featureDetails[feature.id].diagram } : null
+
   useEffect(() => {
-    if (!feature?.id || !featureDetails[feature.id]?.diagram) return
+    if (!currentDiagram) return
 
-    if (currentDiagramId.current === feature.id && mermaidPreRef.current?.querySelector('svg')) return
+    const diagramKey = hasMultiDiagrams ? `${feature.id}-${diagramTab}` : feature.id
+    if (currentDiagramId.current === diagramKey && mermaidPreRef.current?.querySelector('svg')) return
 
-    currentDiagramId.current = feature.id
+    currentDiagramId.current = diagramKey
     const node = mermaidPreRef.current
     if (!node) return
 
-    if (mermaidSvgCache.current[feature.id]) {
-      node.innerHTML = mermaidSvgCache.current[feature.id]
+    if (mermaidSvgCache.current[diagramKey]) {
+      node.innerHTML = mermaidSvgCache.current[diagramKey]
       return
     }
 
-    node.innerHTML = featureDetails[feature.id].diagram
+    node.innerHTML = currentDiagram.diagram
 
     let cancelled = false
     const renderDiagram = async () => {
@@ -77,10 +84,10 @@ function FeatureDetail({ token }) {
 
       try {
         const id = `mermaid-${++mermaidIdCounter}`
-        const { svg } = await mermaidInstance.render(id, featureDetails[feature.id].diagram)
+        const { svg } = await mermaidInstance.render(id, currentDiagram.diagram)
         if (!cancelled && node) {
           node.innerHTML = svg
-          mermaidSvgCache.current[feature.id] = svg
+          mermaidSvgCache.current[diagramKey] = svg
         }
       } catch (err) {
         console.warn('Mermaid render failed:', err.message)
@@ -89,7 +96,7 @@ function FeatureDetail({ token }) {
 
     renderDiagram()
     return () => { cancelled = true }
-  }, [feature?.id])
+  }, [feature?.id, diagramTab, hasMultiDiagrams, currentDiagram])
 
   const makeRequest = async (url, options) => {
     const key = `${options.method}:${url}:${JSON.stringify(options.body || {})}`
@@ -154,9 +161,12 @@ function FeatureDetail({ token }) {
       if (feature.id === 'qod' && data.request_id) {
         stopPollingRef.current = startPolling(data.request_id, '/qod/')
       } else if (feature.id === 'silent-auth' && data.request_id) {
-        stopPollingRef.current = startPolling(data.request_id, '/silent-auth/')
-      } else if (feature.id === 'advanced-silent-auth' && data.request_id) {
-        stopPollingRef.current = startPolling(data.request_id, '/advanced-silent-auth/')
+        // Silent Auth uses check_url flow - simulate device check with verify endpoint
+        const verifyData = await makeRequest(`/api/silent-auth/${data.request_id}/verify`, {
+          method: 'POST',
+          body: { code: 'mock-code', msisdn },
+        })
+        setResult(verifyData)
       }
     } catch (err) {
       setError(err.message)
@@ -216,9 +226,7 @@ function FeatureDetail({ token }) {
   const handleRefresh = async () => {
     if (pollId) {
       try {
-        const basePath = feature.endpoint.includes('qod') ? '/qod/' :
-          feature.endpoint.includes('silent-auth') && !feature.endpoint.includes('advanced') ? '/silent-auth/' :
-            '/advanced-silent-auth/'
+        const basePath = feature.endpoint.includes('qod') ? '/qod/' : '/silent-auth/'
 
         const data = await makeRequest(`/api${basePath}${pollId}`, {
           method: 'GET',
@@ -246,7 +254,7 @@ function FeatureDetail({ token }) {
     )
   }
 
-  const isAsyncFeature = feature.id === 'qod' || feature.id === 'silent-auth' || feature.id === 'advanced-silent-auth'
+  const isAsyncFeature = feature.id === 'qod' || feature.id === 'silent-auth'
 
   // Clear polling state when navigating to a new feature
   useEffect(() => {
@@ -422,11 +430,31 @@ function FeatureDetail({ token }) {
               {isAsyncFeature && <li>{t('featureDetail.pollingNote')}</li>}
             </ul>
 
-            {featureDetails[feature.id]?.diagram && (
+            {currentDiagram && (
               <div style={{ marginTop: 'var(--space-lg)' }}>
                 <h4 style={{ fontSize: '0.9375rem', fontWeight: 600, marginBottom: 'var(--space-md)', color: 'var(--vvd-neutral-900)' }}>
                   {t('featureDetail.flowTitle')}
                 </h4>
+
+                {hasMultiDiagrams && (
+                  <div style={{ display: 'flex', gap: 'var(--space-sm)', marginBottom: 'var(--space-md)' }}>
+                    {Object.keys(featureDetails[feature.id].diagrams).map((tab) => (
+                      <button
+                        key={tab}
+                        className={`btn ${diagramTab === tab ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+                        onClick={() => setDiagramTab(tab)}
+                      >
+                        {t(`featureDetail.diagramTab.${tab}`)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {currentDiagram.title && (
+                  <p style={{ fontSize: '0.875rem', color: 'var(--vvd-neutral-600)', marginBottom: 'var(--space-md)' }}>
+                    {currentDiagram.title}
+                  </p>
+                )}
 
                 <pre ref={mermaidPreRef} className="mermaid-diagram" style={{ textAlign: 'center', marginBottom: 'var(--space-lg)', background: 'white', padding: 'var(--space-lg)', borderRadius: 'var(--radius-md)', border: '1px solid var(--vvd-neutral-100)' }}
                 />

@@ -87,146 +87,231 @@ function safeError(error) {
 }
 
 // Virtual Operator mock responses (deterministic based on input)
-function hashStr(str) {
-  let hash = 0
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i)
-    hash = ((hash << 5) - hash) + char
-    hash |= 0
-  }
-  return Math.abs(hash)
+const VIRTUAL_OPERATORS = ['990123400', '990123411', '990123422', '990123433', '990123444', '990123455', '990123466', '990123477', '990123488', '990123499']
+const UNKNOWN_NUMBER = '990123499'
+const INVALID_MSG = 'Invalid number. Only the following Virtual Operator numbers are allowed: 990123400, 990123411, 990123422, 990123433, 990123444, 990123455, 990123466, 990123477, 990123488, 990123499.'
+
+const deterministicResults = new Map()
+
+const SIM_SWAP_RESPONSES = {
+  '990123400': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123411': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123422': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123433': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123444': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123455': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123466': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123477': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123488': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
 }
 
-function getMockResponse(feature, msisdn, country) {
-  const hash = hashStr(`${feature}:${msisdn}:${country}`)
-  const rand = () => (hash % 1000) / 1000
-
-  const responses = {
-    'sim-swap': {
-      msisdn,
-      country,
-      request_id: `req_${hash}`,
-      sim_swap: {
-        has_swapped: rand() > 0.5,
-        swap_date: rand() > 0.5 ? '2024-01-15T10:30:00Z' : null,
-      },
-    },
-    'subscriber-match': {
-      msisdn,
-      country,
-      request_id: `req_${hash}`,
-      subscriber_match: {
-        match_status: rand() > 0.3 ? 'MATCH' : 'NO_MATCH',
-        match_date: '2024-01-20T14:00:00Z',
-      },
-    },
-    'roaming': {
-      msisdn,
-      country,
-      request_id: `req_${hash}`,
-      roaming: {
-        is_roaming: rand() > 0.6,
-        roaming_country: rand() > 0.6 ? 'FR' : null,
-        roaming_network: rand() > 0.6 ? '208-01' : null,
-      },
-    },
-    'reachability': {
-      msisdn,
-      country,
-      request_id: `req_${hash}`,
-      reachability: {
-        status: rand() > 0.2 ? 'REACHABLE' : 'UNREACHABLE',
-        checked_at: new Date().toISOString(),
-      },
-    },
-    'device-swap': {
-      msisdn,
-      country,
-      request_id: `req_${hash}`,
-      device_swap: {
-        has_swapped: rand() > 0.7,
-        swap_date: rand() > 0.7 ? '2024-02-01T08:00:00Z' : null,
-      },
-    },
-    'location-verification': {
-      msisdn,
-      country,
-      request_id: `req_${hash}`,
-      location_verification: {
-        verification_status: rand() > 0.3 ? 'VERIFIED' : 'NOT_VERIFIED',
-        location: {
-          latitude: 40 + rand() * 10,
-          longitude: -5 + rand() * 10,
-        },
-      },
-    },
-    'device-location': {
-      msisdn,
-      country,
-      request_id: `req_${hash}`,
-      location: {
-        latitude: 40 + rand() * 10,
-        longitude: -5 + rand() * 10,
-        accuracy: Math.round(50 + rand() * 500),
-        timestamp: new Date().toISOString(),
-      },
-    },
-    'qod': {
-      msisdn,
-      country,
-      request_id: `req_${hash}`,
-      status: 'pending',
-    },
-    'silent-auth': {
-      msisdn,
-      country,
-      request_id: `req_${hash}`,
-      status: 'pending',
-    },
-    'advanced-silent-auth': {
-      msisdn,
-      country,
-      request_id: `req_${hash}`,
-      status: 'pending',
-    },
-  }
-
-  return responses[feature] || { error: 'Unknown feature' }
+const SUBSCRIBER_MATCH_RESPONSES = {
+  '990123400': { given_name_match: 'DATA_UNAVAILABLE', family_name_match: 'DATA_UNAVAILABLE', birthdate_match: 'DATA_UNAVAILABLE', status: { code: 'OK', message: 'Success.' } },
+  '990123411': { given_name_match: 'EXACT', family_name_match: 'EXACT', birthdate_match: 'EXACT', status: { code: 'OK', message: 'Success.' } },
+  '990123422': { given_name_match: 'HIGH', family_name_match: 'HIGH', birthdate_match: 'NONE', status: { code: 'OK', message: 'Success.' } },
+  '990123433': { given_name_match: 'PARTIAL', family_name_match: 'PARTIAL', birthdate_match: 'NONE', status: { code: 'OK', message: 'Success.' } },
+  '990123444': { given_name_match: 'LOW', family_name_match: 'LOW', birthdate_match: 'NONE', status: { code: 'OK', message: 'Success.' } },
+  '990123455': { given_name_match: 'NONE', family_name_match: 'NONE', birthdate_match: 'NONE', status: { code: 'OK', message: 'Success.' } },
+  '990123466': { given_name_match: 'NONE', family_name_match: 'NONE', birthdate_match: 'NONE', status: { code: 'OK', message: 'Success.' } },
+  '990123477': { given_name_match: 'EXACT', family_name_match: 'EXACT', birthdate_match: 'EXACT', status: { code: 'OK', message: 'Success.' } },
+  '990123488': { given_name_match: 'NONE', family_name_match: 'NONE', birthdate_match: 'NONE', status: { code: 'OK', message: 'Success.' } },
 }
 
-function getPollResponse(feature, requestId) {
-  const hash = parseInt(requestId.replace('req_', '') || '0')
-  const rand = () => (hash % 1000) / 1000
+const LOCATION_VERIFICATION_RESPONSES = {
+  '990123400': { latest_location_at: '2023-09-07T10:40:52Z', is_verified: 'TRUE', status: { code: 'OK', message: 'Success' } },
+  '990123411': { latest_location_at: '2023-09-07T10:40:52Z', is_verified: 'PARTIAL', match_rate: 50, status: { code: 'OK', message: 'Success' } },
+  '990123422': { is_verified: 'UNKNOWN', status: { code: 'OK', message: 'The insight was processed successfully.' } },
+  '990123433': { latest_location_at: '2023-09-07T10:40:52Z', is_verified: 'FALSE', status: { code: 'OK', message: 'Success' } },
+  '990123444': { latest_location_at: '2023-09-07T10:40:52Z', is_verified: 'TRUE', status: { code: 'OK', message: 'Success' } },
+  '990123455': { latest_location_at: '2023-09-07T10:40:52Z', is_verified: 'FALSE', status: { code: 'OK', message: 'Success' } },
+  '990123466': { latest_location_at: '2023-09-07T10:40:52Z', is_verified: 'TRUE', status: { code: 'OK', message: 'Success' } },
+  '990123477': { latest_location_at: '2023-09-07T10:40:52Z', is_verified: 'FALSE', status: { code: 'OK', message: 'Success' } },
+  '990123488': { latest_location_at: '2023-09-07T10:40:52Z', is_verified: 'TRUE', status: { code: 'OK', message: 'Success' } },
+}
 
-  const responses = {
-    'qod': {
-      request_id: requestId,
-      status: 'completed',
-      result: {
-        network_quality: rand() > 0.3 ? 'GOOD' : 'POOR',
-        sms_delivery_probability: Math.round(70 + rand() * 30),
-      },
-    },
-    'silent-auth': {
-      request_id: requestId,
-      status: 'completed',
-      result: {
-        authentication_status: rand() > 0.3 ? 'AUTHENTICATED' : 'FAILED',
-        channel: 'SILENT_AUTH',
-      },
-    },
-    'advanced-silent-auth': {
-      request_id: requestId,
-      status: 'completed',
-      result: {
-        authentication_status: rand() > 0.3 ? 'AUTHENTICATED' : 'FAILED',
-        channel: 'ADVANCED_SILENT_AUTH',
-        security_level: rand() > 0.5 ? 'HIGH' : 'MEDIUM',
-      },
-    },
+const REACHABILITY_RESPONSES = {
+  '990123400': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_reachable: true, connectivity: ['DATA', 'SMS'], status: { code: 'OK', message: 'Success' } },
+  '990123411': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_reachable: true, connectivity: ['DATA'], status: { code: 'OK', message: 'Success' } },
+  '990123422': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_reachable: true, connectivity: ['SMS'], status: { code: 'OK', message: 'Success' } },
+  '990123433': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_reachable: false, status: { code: 'OK', message: 'Success' } },
+  '990123444': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_reachable: true, connectivity: ['DATA', 'SMS'], status: { code: 'OK', message: 'Success' } },
+  '990123455': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_reachable: true, connectivity: ['DATA'], status: { code: 'OK', message: 'Success' } },
+  '990123466': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_reachable: true, connectivity: ['SMS'], status: { code: 'OK', message: 'Success' } },
+  '990123477': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_reachable: false, status: { code: 'OK', message: 'Success' } },
+  '990123488': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_reachable: true, connectivity: ['DATA', 'SMS'], status: { code: 'OK', message: 'Success' } },
+}
+
+const ROAMING_RESPONSES = {
+  '990123400': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_roaming: true, country_codes: ['GB'], status: { code: 'OK', message: 'Success' } },
+  '990123411': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_roaming: true, country_codes: ['DE'], status: { code: 'OK', message: 'Success' } },
+  '990123422': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_roaming: true, country_codes: ['US'], status: { code: 'OK', message: 'Success' } },
+  '990123433': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_roaming: true, country_codes: ['BL,GF,GP,MF,MQ'], status: { code: 'OK', message: 'Success' } },
+  '990123444': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_roaming: true, country_codes: ['BR'], status: { code: 'OK', message: 'Success' } },
+  '990123455': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_roaming: true, status: { code: 'OK', message: 'Success' } },
+  '990123466': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_roaming: true, status: { code: 'OK', message: 'Success' } },
+  '990123477': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_roaming: false, status: { code: 'OK', message: 'Success' } },
+  '990123488': { latest_status_at: new Date(Date.now() - 120000).toISOString(), is_roaming: false, status: { code: 'OK', message: 'Success' } },
+}
+
+const DEVICE_SWAP_RESPONSES = {
+  '990123400': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
+  '990123411': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
+  '990123422': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
+  '990123433': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
+  '990123444': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
+  '990123455': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
+  '990123466': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
+  '990123477': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
+  '990123488': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
+}
+
+const FORMAT_RESPONSE = {
+  country_code: 'XX',
+  country_name: 'Virtual',
+  country_prefix: '990',
+  offline_location: 'Virtual',
+  time_zones: ['UTC'],
+  number_international: '+990123411',
+  number_national: '123411',
+  is_valid_format: true,
+  status: { code: 'OK', message: 'Success' }
+}
+
+const CARRIER_RESPONSE = {
+  name: 'Virtual CSP',
+  network_type: 'MOBILE',
+  country_code: 'XX',
+  network_code: '00101',
+  status: { code: 'OK', message: 'Success' }
+}
+
+const DEVICE_LOCATION_RESPONSES = {
+  '990123400': { latitude: 51.5074, longitude: -0.1278, accuracy: 100, status: { code: 'OK', message: 'Success' } },
+  '990123411': { latitude: 48.8566, longitude: 2.3522, accuracy: 150, status: { code: 'OK', message: 'Success' } },
+  '990123422': { latitude: 40.4168, longitude: -3.7038, accuracy: 200, status: { code: 'OK', message: 'Success' } },
+  '990123433': { latitude: 52.3676, longitude: 4.9041, accuracy: 120, status: { code: 'OK', message: 'Success' } },
+  '990123444': { latitude: -22.9068, longitude: -43.1729, accuracy: 180, status: { code: 'OK', message: 'Success' } },
+  '990123455': { latitude: 35.6762, longitude: 139.6503, accuracy: 250, status: { code: 'OK', message: 'Success' } },
+  '990123466': { latitude: 41.9028, longitude: 12.4964, accuracy: 90, status: { code: 'OK', message: 'Success' } },
+  '990123477': { latitude: 52.52, longitude: 13.405, accuracy: 110, status: { code: 'OK', message: 'Success' } },
+  '990123488': { latitude: 37.7749, longitude: -122.4194, accuracy: 300, status: { code: 'OK', message: 'Success' } },
+}
+
+const QOD_RESPONSES = {
+  '990123400': { network_quality: 'GOOD', sms_delivery_probability: 95, status: { code: 'OK', message: 'Success' } },
+  '990123411': { network_quality: 'GOOD', sms_delivery_probability: 90, status: { code: 'OK', message: 'Success' } },
+  '990123422': { network_quality: 'GOOD', sms_delivery_probability: 85, status: { code: 'OK', message: 'Success' } },
+  '990123433': { network_quality: 'POOR', sms_delivery_probability: 30, status: { code: 'OK', message: 'Success' } },
+  '990123444': { network_quality: 'POOR', sms_delivery_probability: 20, status: { code: 'OK', message: 'Success' } },
+  '990123455': { network_quality: 'GOOD', sms_delivery_probability: 88, status: { code: 'OK', message: 'Success' } },
+  '990123466': { network_quality: 'POOR', sms_delivery_probability: 25, status: { code: 'OK', message: 'Success' } },
+  '990123477': { network_quality: 'POOR', sms_delivery_probability: 15, status: { code: 'OK', message: 'Success' } },
+  '990123488': { network_quality: 'POOR', sms_delivery_probability: 10, status: { code: 'OK', message: 'Success' } },
+  '990123499': { status: { code: 'NOT_FOUND', message: 'Unknown phone number.' } },
+}
+
+const SILENT_AUTH_RESPONSES = {
+  '990123400': { authentication_status: 'AUTHENTICATED', status: { code: 'OK', message: 'Success' } },
+  '990123411': { authentication_status: 'AUTHENTICATED', status: { code: 'OK', message: 'Success' } },
+  '990123422': { authentication_status: 'AUTHENTICATED', status: { code: 'OK', message: 'Success' } },
+  '990123433': { authentication_status: 'FAILED', status: { code: 'OK', message: 'Success' } },
+  '990123444': { authentication_status: 'FAILED', status: { code: 'OK', message: 'Success' } },
+  '990123455': { authentication_status: 'AUTHENTICATED', status: { code: 'OK', message: 'Success' } },
+  '990123466': { authentication_status: 'FAILED', status: { code: 'OK', message: 'Success' } },
+  '990123477': { authentication_status: 'FAILED', status: { code: 'OK', message: 'Success' } },
+  '990123488': { authentication_status: 'FAILED', status: { code: 'OK', message: 'Success' } },
+  '990123499': { status: { code: 'NOT_FOUND', message: 'Unknown phone number.' } },
+}
+
+function getInsightKey(feature) {
+  return feature.replace(/-/g, '_')
+}
+
+function getMockResponse(feature, msisdn) {
+  const requestId = crypto.randomUUID()
+
+  if (!VIRTUAL_OPERATORS.includes(msisdn)) {
+    return { status: { code: 'INVALID_NUMBER_FORMAT', message: INVALID_MSG } }
   }
 
-  return responses[feature] || { request_id: requestId, status: 'unknown' }
+  const insightKey = getInsightKey(feature)
+
+  if (msisdn === UNKNOWN_NUMBER) {
+    const unknownResult = {
+      sim_swap: { status: { code: 'NOT_FOUND', message: 'Unknown phone number.' } },
+      subscriber_match: { status: { code: 'NOT_FOUND', message: 'Unknown phone number.' } },
+      location_verification: { status: { code: 'NOT_FOUND', message: 'Unknown phone number.' } },
+      reachability: { status: { code: 'NOT_FOUND', message: 'The phone number could not be found for this Insight' } },
+      roaming: { status: { code: 'NOT_FOUND', message: 'The phone number could not be found for this Insight' } },
+      device_swap: { status: { code: 'NOT_FOUND', message: 'The phone number could not be found for this Insight.' } },
+      device_location: { status: { code: 'NOT_FOUND', message: 'The phone number could not be found for this Insight.' } },
+    }
+
+    if (unknownResult[insightKey]) {
+      return { request_id: requestId, insights: { [insightKey]: unknownResult[insightKey] } }
+    }
+
+    // Format, Original Carrier, Current Carrier always return data even for unknown
+    if (feature === 'format') {
+      return { request_id: requestId, insights: { format: FORMAT_RESPONSE } }
+    }
+    if (feature === 'original-carrier' || feature === 'current-carrier') {
+      return { request_id: requestId, insights: { [insightKey]: CARRIER_RESPONSE } }
+    }
+
+    return { request_id: requestId, insights: { [insightKey]: { status: { code: 'NOT_FOUND', message: 'Unknown phone number.' } } } }
+  }
+
+  const responseMap = {
+    'sim-swap': SIM_SWAP_RESPONSES,
+    'subscriber-match': SUBSCRIBER_MATCH_RESPONSES,
+    'location-verification': LOCATION_VERIFICATION_RESPONSES,
+    'reachability': REACHABILITY_RESPONSES,
+    'roaming': ROAMING_RESPONSES,
+    'device-swap': DEVICE_SWAP_RESPONSES,
+    'device-location': DEVICE_LOCATION_RESPONSES,
+    'qod': QOD_RESPONSES,
+    'silent-auth': SILENT_AUTH_RESPONSES,
+  }
+
+  if (feature === 'format') {
+    return { request_id: requestId, insights: { format: FORMAT_RESPONSE } }
+  }
+
+  if (feature === 'original-carrier' || feature === 'current-carrier') {
+    return { request_id: requestId, insights: { [insightKey]: CARRIER_RESPONSE } }
+  }
+
+  const responseData = responseMap[feature]
+  if (responseData) {
+    return { request_id: requestId, insights: { [insightKey]: responseData[msisdn] || { status: { code: 'OK', message: 'Success' } } } }
+  }
+
+  return { request_id: requestId, insights: { [insightKey]: { status: { code: 'OK', message: 'Success' } } } }
+}
+
+function storePollResult(requestId, feature, msisdn) {
+  const responseMap = {
+    'qod': QOD_RESPONSES,
+    'silent-auth': SILENT_AUTH_RESPONSES,
+  }
+  const responseData = responseMap[feature]
+  const result = responseData?.[msisdn] || { status: { code: 'OK', message: 'Success' } }
+  const insightKey = getInsightKey(feature)
+  deterministicResults.set(requestId, {
+    request_id: requestId,
+    status: 'completed',
+    [insightKey]: result,
+  })
+}
+
+function getPollResponse(requestId) {
+  const cached = deterministicResults.get(requestId)
+  if (cached) {
+    deterministicResults.delete(requestId)
+    return cached
+  }
+  return { request_id: requestId, status: 'unknown' }
 }
 
 // SIM Swap
@@ -235,7 +320,6 @@ router.post('/sim-swap', async (req, res) => {
     const validation = validateBody(req, res)
     if (validation) return
 
-    // Try real API first, fallback to mock
     try {
       const response = await vonageClient.post('/insights/sim-swap', {
         msisdn: req.body.msisdn,
@@ -243,8 +327,7 @@ router.post('/sim-swap', async (req, res) => {
       })
       return res.json(response.data)
     } catch {
-      // Virtual Operator mock response
-      const result = getMockResponse('sim-swap', req.body.msisdn, req.body.country)
+      const result = getMockResponse('sim-swap', req.body.msisdn)
       return res.json(result)
     }
   } catch (error) {
@@ -266,7 +349,7 @@ router.post('/subscriber-match', async (req, res) => {
       })
       return res.json(response.data)
     } catch {
-      const result = getMockResponse('subscriber-match', req.body.msisdn, req.body.country)
+      const result = getMockResponse('subscriber-match', req.body.msisdn)
       return res.json(result)
     }
   } catch (error) {
@@ -288,7 +371,7 @@ router.post('/roaming', async (req, res) => {
       })
       return res.json(response.data)
     } catch {
-      const result = getMockResponse('roaming', req.body.msisdn, req.body.country)
+      const result = getMockResponse('roaming', req.body.msisdn)
       return res.json(result)
     }
   } catch (error) {
@@ -310,7 +393,7 @@ router.post('/reachability', async (req, res) => {
       })
       return res.json(response.data)
     } catch {
-      const result = getMockResponse('reachability', req.body.msisdn, req.body.country)
+      const result = getMockResponse('reachability', req.body.msisdn)
       return res.json(result)
     }
   } catch (error) {
@@ -332,7 +415,7 @@ router.post('/device-swap', async (req, res) => {
       })
       return res.json(response.data)
     } catch {
-      const result = getMockResponse('device-swap', req.body.msisdn, req.body.country)
+      const result = getMockResponse('device-swap', req.body.msisdn)
       return res.json(result)
     }
   } catch (error) {
@@ -354,7 +437,7 @@ router.post('/location-verification', async (req, res) => {
       })
       return res.json(response.data)
     } catch {
-      const result = getMockResponse('location-verification', req.body.msisdn, req.body.country)
+      const result = getMockResponse('location-verification', req.body.msisdn)
       return res.json(result)
     }
   } catch (error) {
@@ -376,7 +459,73 @@ router.post('/device-location', async (req, res) => {
       })
       return res.json(response.data)
     } catch {
-      const result = getMockResponse('device-location', req.body.msisdn, req.body.country)
+      const result = getMockResponse('device-location', req.body.msisdn)
+      return res.json(result)
+    }
+  } catch (error) {
+    const { status, data } = safeError(error)
+    res.status(status).json(data)
+  }
+})
+
+// Format
+router.post('/format', async (req, res) => {
+  try {
+    const validation = validateBody(req, res)
+    if (validation) return
+
+    try {
+      const response = await vonageClient.post('/insights/format', {
+        msisdn: req.body.msisdn,
+        country: req.body.country.toUpperCase(),
+      })
+      return res.json(response.data)
+    } catch {
+      const result = getMockResponse('format', req.body.msisdn)
+      return res.json(result)
+    }
+  } catch (error) {
+    const { status, data } = safeError(error)
+    res.status(status).json(data)
+  }
+})
+
+// Original Carrier
+router.post('/original-carrier', async (req, res) => {
+  try {
+    const validation = validateBody(req, res)
+    if (validation) return
+
+    try {
+      const response = await vonageClient.post('/insights/original-carrier', {
+        msisdn: req.body.msisdn,
+        country: req.body.country.toUpperCase(),
+      })
+      return res.json(response.data)
+    } catch {
+      const result = getMockResponse('original-carrier', req.body.msisdn)
+      return res.json(result)
+    }
+  } catch (error) {
+    const { status, data } = safeError(error)
+    res.status(status).json(data)
+  }
+})
+
+// Current Carrier
+router.post('/current-carrier', async (req, res) => {
+  try {
+    const validation = validateBody(req, res)
+    if (validation) return
+
+    try {
+      const response = await vonageClient.post('/insights/current-carrier', {
+        msisdn: req.body.msisdn,
+        country: req.body.country.toUpperCase(),
+      })
+      return res.json(response.data)
+    } catch {
+      const result = getMockResponse('current-carrier', req.body.msisdn)
       return res.json(result)
     }
   } catch (error) {
@@ -398,8 +547,9 @@ router.post('/qod', async (req, res) => {
       })
       return res.json(response.data)
     } catch {
-      const result = getMockResponse('qod', req.body.msisdn, req.body.country)
-      return res.json(result)
+      const requestId = crypto.randomUUID()
+      storePollResult(requestId, 'qod', req.body.msisdn)
+      return res.json({ request_id: requestId, status: 'pending' })
     }
   } catch (error) {
     const { status, data } = safeError(error)
@@ -413,7 +563,7 @@ router.get('/qod/:id', async (req, res) => {
     const response = await vonageClient.get(`/qod/${req.params.id}`)
     return res.json(response.data)
   } catch {
-    const result = getPollResponse('qod', req.params.id)
+    const result = getPollResponse(req.params.id)
     return res.json(result)
   }
 })
@@ -431,8 +581,11 @@ router.post('/silent-auth', async (req, res) => {
       })
       return res.json(response.data)
     } catch {
-      const result = getMockResponse('silent-auth', req.body.msisdn, req.body.country)
-      return res.json(result)
+      const requestId = crypto.randomUUID()
+      return res.json({ 
+        request_id: requestId, 
+        check_url: `https://api.nexmo.com/v2/verify/${requestId}/silent-auth/redirect` 
+      })
     }
   } catch (error) {
     const { status, data } = safeError(error)
@@ -446,41 +599,44 @@ router.get('/silent-auth/:id', async (req, res) => {
     const response = await vonageClient.get(`/silent-auth/${req.params.id}`)
     return res.json(response.data)
   } catch {
-    const result = getPollResponse('silent-auth', req.params.id)
+    const result = getPollResponse(req.params.id)
     return res.json(result)
   }
 })
 
-// Advanced Silent Authentication - Start
-router.post('/advanced-silent-auth', async (req, res) => {
+// Silent Authentication - Verify code
+router.post('/silent-auth/:id/verify', async (req, res) => {
   try {
-    const validation = validateBody(req, res)
-    if (validation) return
-
-    try {
-      const response = await vonageClient.post('/advanced-silent-auth', {
-        msisdn: req.body.msisdn,
-        country: req.body.country.toUpperCase(),
-      })
-      return res.json(response.data)
-    } catch {
-      const result = getMockResponse('advanced-silent-auth', req.body.msisdn, req.body.country)
-      return res.json(result)
+    const { code, msisdn } = req.body
+    if (!code) {
+      return res.status(400).json({ error: 'code is required' })
     }
+    
+    const requestId = req.params.id
+    const normalizedMsisdn = msisdn?.replace(/^\+/, '') || ''
+    const lastDigit = parseInt(normalizedMsisdn.slice(-1) || '0')
+    
+    // Use SILENT_AUTH_RESPONSES map if available, otherwise fallback to digit logic
+    const mappedResponse = SILENT_AUTH_RESPONSES[normalizedMsisdn]
+    let status
+    if (mappedResponse) {
+      status = mappedResponse.authentication_status === 'AUTHENTICATED' ? 'completed' : 'failed'
+    } else if (normalizedMsisdn.endsWith('99')) {
+      status = 'failed'
+    } else if (lastDigit % 2 === 1) {
+      status = 'user_rejected'
+    } else {
+      status = 'completed'
+    }
+    
+    return res.json({ 
+      request_id: requestId, 
+      status,
+      authentication_status: status === 'completed' ? 'AUTHENTICATED' : 'FAILED'
+    })
   } catch (error) {
     const { status, data } = safeError(error)
     res.status(status).json(data)
-  }
-})
-
-// Advanced Silent Authentication - Check status
-router.get('/advanced-silent-auth/:id', async (req, res) => {
-  try {
-    const response = await vonageClient.get(`/advanced-silent-auth/${req.params.id}`)
-    return res.json(response.data)
-  } catch {
-    const result = getPollResponse('advanced-silent-auth', req.params.id)
-    return res.json(result)
   }
 })
 

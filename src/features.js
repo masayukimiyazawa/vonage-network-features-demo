@@ -107,16 +107,4 @@ export const features = [
     apiDocsUrl: 'https://developer.vonage.com/en/verify/guides/silent-authentication',
     apiReferenceUrl: 'https://developer.vonage.com/en/api/verify.v2',
   },
-  {
-    id: 'advanced-silent-auth',
-    name: 'Advanced Silent Authentication',
-    icon: '🛡️',
-    color: '#6610f2',
-    description: 'Enhanced silent authentication with additional security checks and detailed authentication results.',
-    tags: ['Verify', 'Enhanced Security'],
-    endpoint: 'advanced-silent-auth',
-    method: 'POST',
-    apiDocsUrl: 'https://developer.vonage.com/en/verify/guides/silent-authentication',
-    apiReferenceUrl: 'https://developer.vonage.com/en/api/verify.v2',
-  },
 ]

@@ -353,103 +353,76 @@ export const featureDetails = {
   },
 
   'silent-auth': {
-    diagram: `sequenceDiagram
+    diagrams: {
+      sync: {
+        title: 'Synchronous Implementation',
+        diagram: `sequenceDiagram
     autonumber
-    participant User as User (App)
-    participant App as Frontend
-    participant Backend as Server
+    participant Device as Mobile App
+    participant Backend as App Backend
     participant Vonage as Vonage API
-    participant MNO as Mobile Network
 
-    User->>App: Enter phone number & tap Login
-    App->>Backend: POST /api/silent-auth { msisdn, country }
-    Backend->>Vonage: POST /v1/silent-auth
-    Note right of Vonage: insights: ["silent-authentication"]
-    Vonage->>MNO: SS7/Diameter Query
-    Note right of MNO: SIM Presence Check & Active Status
-    MNO-->>Vonage: SIM status response
-    Note right of Vonage: Determine authentication result
-    Vonage-->>Backend: { authenticated }
-    Backend-->>App: 200 OK + Auth Result
-    alt authenticated = true
-      App->>User: Login complete - Redirect to Dashboard
-    else authenticated = false
-      App->>User: Reject login
-    else coverage_not_available
-      App->>User: MNO does not support this check
-    end`,
+    Note over Device,Vonage: Request Verification Code
+    Device->>Backend: Verify phone number
+    Backend->>Vonage: POST /v2/verify
+    Vonage-->>Backend: HTTP 200 (request_id, check_url)
+    Backend-->>Device: Response (check_url)
+
+    Note over Device,Vonage: Open check_url over cellular using Vonage SDK
+    Device->>Vonage: GET check_url
+    Vonage-->>Device: Several 302 Redirects
+    Vonage-->>Device: HTTP 200 (request_id, code)
+
+    Note over Device,Vonage: Check Verification Code
+    Device->>Backend: Request (request_id, code)
+    Backend->>Vonage: POST /v2/verify/:request_id (code)
+    Vonage-->>Backend: HTTP 200 (status: completed)
+    Backend-->>Device: Response (Completed)`,
+      },
+      async: {
+        title: 'Asynchronous Implementation',
+        diagram: `sequenceDiagram
+    autonumber
+    participant Device as Mobile App
+    participant Backend as App Backend
+    participant Vonage as Vonage API
+
+    Note over Device,Vonage: Request Verification Code
+    Device->>Backend: Verify phone number
+    Backend->>Vonage: POST /v2/verify
+    Vonage-->>Backend: Webhook 202 OK (check_url, request_id) / Error
+    Backend-->>Device: Response (check_url)
+
+    Note over Device,Vonage: Open check_url over cellular using Vonage SDK
+    Device->>Vonage: GET check_url
+    Vonage-->>Device: Several 302 Redirects
+    Vonage-->>Device: HTTP 200 (request_id, code)
+
+    Note over Device,Vonage: Check Verification Code
+    Device->>Backend: Request (request_id, code)
+    Backend->>Vonage: POST /v2/verify/:request_id (code)
+    Vonage-->>Backend: HTTP 200 (status: completed)
+    Backend-->>Device: Response (Completed)`,
+      },
+    },
     keyPoints: [
       {
-        title: '1. No Message Sent (Silent)',
-        description: 'Unlike OTP authentication (SMS/WhatsApp), no notification or message is delivered to the user\'s device. Communication occurs directly between Vonage API and MNO.',
+        title: '1. Verify v2 API',
+        description: 'Silent Authentication uses the Vonage Verify v2 API. The backend sends a verification request with `channel: "silent_auth"` in the workflow.',
       },
       {
-        title: '2. MNO Involvement',
-        description: 'Vonage acts as a relay; the actual SIM status determination is performed by the user\'s carrier (MNO). `coverage_not_available` may be returned if not supported in the country/region.',
+        title: '2. check_url Redirect',
+        description: 'The API returns a `check_url` for the device to access via mobile data. The device must NOT use Wi-Fi for this request.',
       },
       {
-        title: '3. Speed',
-        description: 'No SMS delivery wait (seconds to tens of seconds). Authentication results are obtained very quickly (typically within 1-3 seconds) via SS7 protocol.',
+        title: '3. Code Verification',
+        description: 'After the device accesses the check_url, it receives a `code`. This code is submitted to `/v2/verify/:request_id` to complete authentication.',
       },
       {
-        title: '4. Security',
-        description: 'Proves the SIM is inserted in the device, effective for detecting phishing attacks and number takeover (after SIM Swap).',
+        title: '4. Sync vs Async',
+        description: 'Sync: Backend waits for direct response. Async: Results delivered via webhook callbacks. Virtual Operator returns deterministic results based on number.',
       },
     ],
   },
 
-  'advanced-silent-auth': {
-    diagram: `sequenceDiagram
-    autonumber
-    participant User as User (App)
-    participant App as Frontend
-    participant Backend as Server
-    participant Vonage as Vonage API
-    participant MNO as Mobile Network
-
-    User->>App: Enter phone & high-security action
-    App->>Backend: POST /api/advanced-silent-auth { msisdn, country }
-    Backend->>Vonage: POST /v1/advanced-silent-auth
-    Note right of Vonage: Multiple insight checks
-    Vonage->>MNO: Multi-Factor Query
-    Note right of MNO: SIM + Device + Network + Subscriber
-    MNO-->>Vonage: Comprehensive network data
-    Note right of Vonage: Correlate data points
-    Vonage-->>Backend: { request_id, status: pending }
-    Backend-->>App: 200 OK + request_id
-    Note over App: Poll for results
-    App->>Backend: GET /api/advanced-silent-auth/{request_id}
-    Backend->>Vonage: GET /v1/advanced-silent-auth/{request_id}
-    Vonage-->>Backend: { status: completed, result, security_level }
-    Backend-->>App: Final Auth Result + Security Level
-    alt security_level = HIGH
-      App->>User: All checks passed - Grant access
-    else security_level = MEDIUM
-      alt low risk transaction
-        App->>User: Partial match - Grant access
-      else high risk transaction
-        App->>User: Partial match - Step-up authentication
-      end
-    else coverage_not_available
-      App->>User: Fallback to standard auth
-    end`,
-    keyPoints: [
-      {
-        title: '1. Enhanced vs Standard Silent Auth',
-        description: 'Performs multiple network-level checks simultaneously (SIM presence, device status, network registration, subscriber info) for a higher confidence authentication result.',
-      },
-      {
-        title: '2. Security Level Classification',
-        description: 'Returns a `security_level` (HIGH/MEDIUM) based on how many signals correlate positively. HIGH = all checks passed; MEDIUM = partial match with some risk signals.',
-      },
-      {
-        title: '3. Async + Polling Model',
-        description: 'Like QoD, advanced silent auth uses a two-step async flow: create session (POST) then poll for results (GET). The additional checks take more time to complete.',
-      },
-      {
-        title: '4. High-Value Transaction Protection',
-        description: 'Ideal for high-security scenarios: large financial transfers, account recovery, sensitive data access, and regulatory compliance (Strong Customer Authentication / SCA).',
-      },
-    ],
-  },
 }

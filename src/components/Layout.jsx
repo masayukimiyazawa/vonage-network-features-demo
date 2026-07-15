@@ -74,7 +74,7 @@ function Layout() {
 
           <div className="sidebar-section">
             <div className="sidebar-section-title">{t('layout.sidebar.verify')}</div>
-            {featureItems.filter(f => ['silent-auth', 'advanced-silent-auth'].includes(f.id)).map((f) => (
+            {featureItems.filter(f => f.id === 'silent-auth').map((f) => (
               <Link to={`/feature/${f.id}`} key={f.id} className={`sidebar-link ${isActive(`/feature/${f.id}`) ? 'active' : ''}`}>
                 <span className="link-icon">{f.icon}</span>
                 {f.name}
