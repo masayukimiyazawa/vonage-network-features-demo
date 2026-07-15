@@ -630,17 +630,24 @@ router.post('/silent-auth/:id/verify', async (req, res) => {
     
     const requestId = req.params.id
     const normalizedMsisdn = msisdn?.replace(/^\+/, '') || ''
-    const lastTwoDigits = normalizedMsisdn.slice(-2)
-    const lastDigit = parseInt(normalizedMsisdn.slice(-1) || '0')
     
-    // Virtual Operator logic: even=completed, odd=user_rejected, 99=failed
+    // Check SILENT_AUTH_RESPONSES map first
+    const mappedResponse = SILENT_AUTH_RESPONSES[normalizedMsisdn]
     let status
-    if (lastTwoDigits === '99') {
-      status = 'failed'
-    } else if (lastDigit % 2 === 0) {
-      status = 'completed'
+    if (mappedResponse) {
+      status = mappedResponse.authentication_status === 'AUTHENTICATED' ? 'completed' : 'failed'
     } else {
-      status = 'user_rejected'
+      // Fall back to Virtual Operator logic for unmapped numbers
+      const lastTwoDigits = normalizedMsisdn.slice(-2)
+      const lastDigit = parseInt(normalizedMsisdn.slice(-1) || '0')
+      
+      if (lastTwoDigits === '99') {
+        status = 'failed'
+      } else if (lastDigit % 2 === 0) {
+        status = 'completed'
+      } else {
+        status = 'user_rejected'
+      }
     }
     
     return res.json({ 
