@@ -314,40 +314,40 @@ export const featureDetails = {
     participant Vonage as Vonage API
     participant MNO as Mobile Network
 
-    User->>App: Request SMS / Communication
+    User->>App: Request optimized network performance
     App->>Backend: POST /api/qod { msisdn, country }
-    Backend->>Vonage: POST /v1/qod (Create Session)
-    Vonage->>MNO: Network Quality Query
-    Note right of MNO: Measure signal, latency, packet loss
-    MNO-->>Vonage: Network quality metrics
-    Vonage-->>Backend: { request_id, status: pending }
-    Backend-->>App: 200 OK + request_id
-    Note over App: Poll for results
-    App->>Backend: GET /api/qod/{request_id}
-    Backend->>Vonage: GET /v1/qod/{request_id}
+    Backend->>Vonage: POST /qod/v0.1/sessions (Create Session)
+    Vonage->>MNO: Apply QoD Profile to Traffic
+    Note right of MNO: Optimize throughput, latency, jitter
+    MNO-->>Vonage: QoD session activated
+    Vonage-->>Backend: { session_id, status: active }
+    Backend-->>App: 200 OK + session_id
+    Note over App: Poll for session status
+    App->>Backend: GET /api/qod/{session_id}
+    Backend->>Vonage: GET /qod/v0.1/sessions/{session_id}
     Vonage-->>Backend: { status: completed, result }
     Backend-->>App: Final QoD Result
-    alt network_quality = GOOD
-      App->>User: Route via SMS / Push
-    else network_quality = POOR
-      App->>User: Route via Voice / Fallback
+    alt session_status = active
+      App->>User: Network optimized - Proceed with enhanced performance
+    else session_status = failed
+      App->>User: Fallback to best-effort network
     end`,
     keyPoints: [
       {
-        title: '1. Network Quality Assessment',
-        description: 'Measures real-time network quality metrics (signal strength, latency, packet loss) to predict SMS delivery probability and overall communication reliability.',
+        title: '1. Network Performance Optimization',
+        description: 'Tells the mobile network your desired application performance characteristics using a QoD profile. The network applies optimized throughput, latency, and jitter settings to your traffic.',
       },
       {
-        title: '2. Async + Polling Model',
-        description: 'QoD uses a two-step process: first create a session (POST, returns `request_id`), then poll for results (GET). This is because network quality analysis takes time.',
+        title: '2. QoD Profiles',
+        description: 'Choose a QoD profile that matches your application needs (e.g., streaming, gaming, real-time communication). Profiles adjust network characteristics to provide consistent service quality.',
       },
       {
-        title: '3. Smart Routing Decisions',
-        description: 'Use the `network_quality` (GOOD/POOR) and `sms_delivery_probability` scores to route messages through the channel most likely to succeed (SMS, WhatsApp, voice).',
+        title: '3. Session-Based Model',
+        description: 'QoD creates a session (POST, returns `session_id`) representing your network flow with the applied QoD profile. The network honors the request for the duration of the session.',
       },
       {
         title: '4. Use Cases',
-        description: 'SMS delivery optimization, multi-channel routing decisions, network-aware communication strategies, and reducing failed message delivery costs.',
+        description: 'High-quality video streaming, cloud gaming, remote machine control, industrial AR/VR, point-of-sale payments, and any application requiring consistent network performance.',
       },
     ],
   },

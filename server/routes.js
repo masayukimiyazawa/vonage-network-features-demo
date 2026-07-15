@@ -198,15 +198,15 @@ const DEVICE_LOCATION_RESPONSES = {
 }
 
 const QOD_RESPONSES = {
-  '990123400': { network_quality: 'GOOD', sms_delivery_probability: 95, status: { code: 'OK', message: 'Success' } },
-  '990123411': { network_quality: 'GOOD', sms_delivery_probability: 90, status: { code: 'OK', message: 'Success' } },
-  '990123422': { network_quality: 'GOOD', sms_delivery_probability: 85, status: { code: 'OK', message: 'Success' } },
-  '990123433': { network_quality: 'POOR', sms_delivery_probability: 30, status: { code: 'OK', message: 'Success' } },
-  '990123444': { network_quality: 'POOR', sms_delivery_probability: 20, status: { code: 'OK', message: 'Success' } },
-  '990123455': { network_quality: 'GOOD', sms_delivery_probability: 88, status: { code: 'OK', message: 'Success' } },
-  '990123466': { network_quality: 'POOR', sms_delivery_probability: 25, status: { code: 'OK', message: 'Success' } },
-  '990123477': { network_quality: 'POOR', sms_delivery_probability: 15, status: { code: 'OK', message: 'Success' } },
-  '990123488': { network_quality: 'POOR', sms_delivery_probability: 10, status: { code: 'OK', message: 'Success' } },
+  '990123400': { session_status: 'active', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
+  '990123411': { session_status: 'active', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
+  '990123422': { session_status: 'active', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
+  '990123433': { session_status: 'failed', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
+  '990123444': { session_status: 'failed', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
+  '990123455': { session_status: 'active', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
+  '990123466': { session_status: 'failed', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
+  '990123477': { session_status: 'failed', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
+  '990123488': { session_status: 'failed', qod_profile: 'CONVERSATIONAL', status: { code: 'OK', message: 'Success' } },
   '990123499': { status: { code: 'NOT_FOUND', message: 'Unknown phone number.' } },
 }
 

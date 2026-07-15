@@ -195,9 +195,9 @@ npm start
 
 **Device & Quality**
 - Device Location Retrieval
-  - API概要: [Guide](https://developer.vonage.com/en/device-location/guides/overview)
+  - API Reference: [Reference](https://developer.vonage.com/en/api/location-retrieval)
 - Quality on Demand (QoD)
-  - API概要: [Guide](https://developer.vonage.com/en/network-quality/guides/quality-on-demand)
+  - API Reference: [Reference](https://developer.vonage.com/en/api/qod)
 
 **Verify**
 - Silent Authentication

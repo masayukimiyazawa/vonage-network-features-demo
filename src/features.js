@@ -80,7 +80,7 @@ export const features = [
     tags: ['Device Location', 'Cellular'],
     endpoint: 'device-location',
     method: 'POST',
-    apiDocsUrl: 'https://developer.vonage.com/en/device-location/guides/overview',
+    apiDocsUrl: 'https://developer.vonage.com/en/api/location-retrieval',
     apiReferenceUrl: '',
   },
   {
@@ -88,11 +88,11 @@ export const features = [
     name: 'Quality on Demand',
     icon: '⚡',
     color: '#ffc107',
-    description: 'Assess network quality for SMS delivery, enabling smarter routing decisions for better deliverability.',
-    tags: ['Quality', 'SMS Routing'],
+    description: 'Request optimized network performance for your application by choosing a QoD profile that adjusts network characteristics for consistent service quality.',
+    tags: ['Network', 'QoS'],
     endpoint: 'qod',
     method: 'POST',
-    apiDocsUrl: 'https://developer.vonage.com/en/network-quality/guides/quality-on-demand',
+    apiDocsUrl: 'https://developer.vonage.com/en/api/qod',
     apiReferenceUrl: '',
   },
   {
