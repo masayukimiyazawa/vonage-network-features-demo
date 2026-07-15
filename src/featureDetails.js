@@ -278,7 +278,7 @@ export const featureDetails = {
     Note right of MNO: Retrieve device position via network
     MNO-->>Vonage: Coordinates + radius
     Note right of Vonage: Format location data
-    Vonage-->>Backend: { last_location_time, location: { type, center, radius_meters } }
+    Vonage-->>Backend: { lastLocationTime, area: { areaType, center, radius } }
     Backend-->>App: 200 OK + Location Data
     alt location retrieved
       App->>User: Display location on map
@@ -291,8 +291,8 @@ export const featureDetails = {
         description: 'Retrieves the last known location of a SIM-enabled device using cellular network triangulation (cell tower signals). No GPS or app permissions required.',
       },
       {
-        title: '2. Location Format',
-        description: 'Returns location as a CIRCLE (center coordinates + radius) or POLYGON (array of coordinates). Includes `last_location_time` showing when the location was last determined.',
+        title: '2. Location Format (CAMARA)',
+        description: 'Returns location as a CIRCLE (center coordinates + radius) or POLYGON (vertices array). Includes `lastLocationTime` showing when the location was last determined.',
       },
       {
         title: '3. Network-Based vs GPS',

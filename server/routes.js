@@ -186,15 +186,15 @@ const CARRIER_RESPONSE = {
 }
 
 const DEVICE_LOCATION_RESPONSES = {
-  '990123400': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.707815, longitude: 7.12874 }, radius_meters: 200 } },
-  '990123411': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.722112, longitude: 7.113625 }, radius_meters: 200 } },
-  '990123422': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.737057, longitude: 7.101254 }, radius_meters: 200 } },
-  '990123433': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.724535, longitude: 7.09315 }, radius_meters: 200 } },
-  '990123444': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.701605, longitude: 7.103051 }, radius_meters: 200 } },
-  '990123455': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 50.701605, longitude: 7.103051 }, radius_meters: 200 } },
-  '990123466': { last_location_time: new Date().toISOString(), location: { type: 'POLYGON', coordinates: [{ latitude: 50.732896, longitude: 7.102896 }, { latitude: 50.731849, longitude: 7.104989 }, { latitude: 50.732545, longitude: 7.105906 }, { latitude: 50.733659, longitude: 7.103809 }] } },
-  '990123477': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 28.4256, longitude: -81.46888 }, radius_meters: 200 } },
-  '990123488': { last_location_time: new Date().toISOString(), location: { type: 'CIRCLE', center: { latitude: 39.013607, longitude: -94.537209 }, radius_meters: 200 } },
+  '990123400': { lastLocationTime: new Date().toISOString(), area: { areaType: 'CIRCLE', center: { latitude: 50.707815, longitude: 7.12874 }, radius: 200 } },
+  '990123411': { lastLocationTime: new Date().toISOString(), area: { areaType: 'CIRCLE', center: { latitude: 50.722112, longitude: 7.113625 }, radius: 200 } },
+  '990123422': { lastLocationTime: new Date().toISOString(), area: { areaType: 'CIRCLE', center: { latitude: 50.737057, longitude: 7.101254 }, radius: 200 } },
+  '990123433': { lastLocationTime: new Date().toISOString(), area: { areaType: 'CIRCLE', center: { latitude: 50.724535, longitude: 7.09315 }, radius: 200 } },
+  '990123444': { lastLocationTime: new Date().toISOString(), area: { areaType: 'CIRCLE', center: { latitude: 50.701605, longitude: 7.103051 }, radius: 200 } },
+  '990123455': { lastLocationTime: new Date().toISOString(), area: { areaType: 'CIRCLE', center: { latitude: 50.701605, longitude: 7.103051 }, radius: 200 } },
+  '990123466': { lastLocationTime: new Date().toISOString(), area: { areaType: 'POLYGON', vertices: [{ latitude: 50.732896, longitude: 7.102896 }, { latitude: 50.731849, longitude: 7.104989 }, { latitude: 50.732545, longitude: 7.105906 }, { latitude: 50.733659, longitude: 7.103809 }] } },
+  '990123477': { lastLocationTime: new Date().toISOString(), area: { areaType: 'CIRCLE', center: { latitude: 28.4256, longitude: -81.46888 }, radius: 200 } },
+  '990123488': { lastLocationTime: new Date().toISOString(), area: { areaType: 'CIRCLE', center: { latitude: 39.013607, longitude: -94.537209 }, radius: 200 } },
 }
 
 const QOD_RESPONSES = {

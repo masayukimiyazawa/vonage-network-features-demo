@@ -178,8 +178,8 @@ export const translations = {
 
     'fd.device-location.kp.0.title': '1. Cellular Network Positioning',
     'fd.device-location.kp.0.desc': 'Retrieves the last known location of a SIM-enabled device using cellular network triangulation (cell tower signals). No GPS or app permissions required.',
-    'fd.device-location.kp.1.title': '2. Location Format',
-    'fd.device-location.kp.1.desc': 'Returns location as a CIRCLE (center coordinates + radius) or POLYGON (array of coordinates). Includes last_location_time showing when the location was last determined.',
+    'fd.device-location.kp.1.title': '2. Location Format (CAMARA)',
+    'fd.device-location.kp.1.desc': 'Returns location as a CIRCLE (center coordinates + radius) or POLYGON (vertices array). Includes `lastLocationTime` showing when the location was last determined.',
     'fd.device-location.kp.2.title': '3. Network-Based vs GPS',
     'fd.device-location.kp.2.desc': 'Works in areas with poor GPS signal (indoors, urban canyons) and does not drain device battery. However, accuracy is lower than GPS (50-500m vs 5-10m).',
     'fd.device-location.kp.3.title': '4. Use Cases',
@@ -383,8 +383,8 @@ export const translations = {
 
     'fd.device-location.kp.0.title': '1. モバイルネットワーク測位',
     'fd.device-location.kp.0.desc': '基地局の電波を用いた三角測量により、SIM対応デバイスの最終確認位置を取得します。GPSやアプリの権限は不要です。',
-    'fd.device-location.kp.1.title': '2. 位置情報フォーマット',
-    'fd.device-location.kp.1.desc': '位置情報をCIRCLE（中心座標＋半径）またはPOLYGON（座標配列）として返します。last_location_time（位置が最後に決定された時刻）を含みます。',
+    'fd.device-location.kp.1.title': '2. 位置情報フォーマット（CAMARA準拠）',
+    'fd.device-location.kp.1.desc': '位置情報をCIRCLE（中心座標＋半径）またはPOLYGON（頂点配列）として返します。`lastLocationTime`（位置が最後に決定された時刻）を含みます。',
     'fd.device-location.kp.2.title': '3. ネットワークベースvs GPS',
     'fd.device-location.kp.2.desc': 'GPS信号が弱い地域（屋内、都市の峡谷）でも動作し、デバイスバッテリーを消費しません。ただし、精度はGPSよりも低くなります（50〜500m vs 5〜10m）。',
     'fd.device-location.kp.3.title': '4. 使用事例',
