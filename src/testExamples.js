@@ -3,7 +3,7 @@ export const testExamples = {
     examples: [
       { msisdn: '990123400', country: 'XX', resultKey: 'se.no_swap' },
       { msisdn: '990123422', country: 'XX', resultKey: 'se.no_swap' },
-      { msisdn: '990123488', country: 'XX', resultKey: 'se.no_swap' },
+      { msisdn: '990123488', country: 'XX', resultKey: 'se.swapped' },
     ],
   },
   'subscriber-match': {
@@ -30,8 +30,8 @@ export const testExamples = {
   'device-swap': {
     examples: [
       { msisdn: '990123400', country: 'XX', resultKey: 'se.swapped' },
-      { msisdn: '990123444', country: 'XX', resultKey: 'se.swapped' },
-      { msisdn: '990123488', country: 'XX', resultKey: 'se.swapped' },
+      { msisdn: '990123444', country: 'XX', resultKey: 'se.no_swap_device' },
+      { msisdn: '990123488', country: 'XX', resultKey: 'se.no_swap_device' },
     ],
   },
   'location-verification': {

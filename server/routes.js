@@ -102,7 +102,7 @@ const SIM_SWAP_RESPONSES = {
   '990123455': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
   '990123466': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
   '990123477': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
-  '990123488': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123488': { latest_sim_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
 }
 
 const SUBSCRIBER_MATCH_RESPONSES = {
@@ -156,13 +156,13 @@ const ROAMING_RESPONSES = {
 const DEVICE_SWAP_RESPONSES = {
   '990123400': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
   '990123411': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
-  '990123422': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
-  '990123433': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
-  '990123444': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
-  '990123455': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
-  '990123466': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
-  '990123477': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
-  '990123488': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: true, status: { code: 'OK', message: 'Success' } },
+  '990123422': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123433': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123444': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123455': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123466': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123477': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
+  '990123488': { latest_device_swap_at: '2017-11-14T01:07:28Z', is_swapped: false, status: { code: 'OK', message: 'Success' } },
 }
 
 const FORMAT_RESPONSE = {
@@ -297,25 +297,18 @@ function storePollResult(requestId, feature, msisdn) {
   }
   const responseData = responseMap[feature]
   const result = responseData?.[msisdn] || { status: { code: 'OK', message: 'Success' } }
-  const insightKey = getInsightKey(feature)
   
   if (feature === 'qod') {
     const now = new Date()
     const expiresAt = new Date(now.getTime() + (result.duration || 3600) * 1000)
     deterministicResults.set(requestId, {
-      id: requestId,
-      qos_profile: result.qos_profile || 'LOW_LATENCY',
-      status: result.status || 'AVAILABLE',
-      started_at: now.toISOString(),
-      expires_at: expiresAt.toISOString(),
-      duration: result.duration || 3600,
-      ...(result.statusInfo && { statusInfo: result.statusInfo }),
+      request_id: requestId,
+      insights: { qod: { ...result, started_at: now.toISOString(), expires_at: expiresAt.toISOString() } },
     })
   } else {
     deterministicResults.set(requestId, {
       request_id: requestId,
-      status: 'completed',
-      [insightKey]: result,
+      insights: { silent_auth: result },
     })
   }
 }
@@ -323,10 +316,9 @@ function storePollResult(requestId, feature, msisdn) {
 function getPollResponse(requestId) {
   const cached = deterministicResults.get(requestId)
   if (cached) {
-    deterministicResults.delete(requestId)
     return cached
   }
-  return { request_id: requestId, status: 'unknown' }
+  return { request_id: requestId, insights: { status: { code: 'UNKNOWN', message: 'Request not found' } } }
 }
 
 // SIM Swap
@@ -598,10 +590,9 @@ router.post('/silent-auth', async (req, res) => {
       return res.json(response.data)
     } catch {
       const requestId = crypto.randomUUID()
-      return res.json({ 
-        request_id: requestId, 
-        check_url: `https://api.nexmo.com/v2/verify/${requestId}/silent-auth/redirect` 
-      })
+      const normalizedMsisdn = req.body.msisdn?.replace(/^\+/, '') || ''
+      const mappedResponse = SILENT_AUTH_RESPONSES[normalizedMsisdn] || { authentication_status: 'FAILED', status: { code: 'OK', message: 'Success' } }
+      return res.json({ request_id: requestId, insights: { silent_auth: mappedResponse } })
     }
   } catch (error) {
     const { status, data } = safeError(error)
@@ -633,27 +624,26 @@ router.post('/silent-auth/:id/verify', async (req, res) => {
     
     // Check SILENT_AUTH_RESPONSES map first
     const mappedResponse = SILENT_AUTH_RESPONSES[normalizedMsisdn]
-    let status
+    let authentication_status
     if (mappedResponse) {
-      status = mappedResponse.authentication_status === 'AUTHENTICATED' ? 'completed' : 'failed'
+      authentication_status = mappedResponse.authentication_status
     } else {
       // Fall back to Virtual Operator logic for unmapped numbers
       const lastTwoDigits = normalizedMsisdn.slice(-2)
       const lastDigit = parseInt(normalizedMsisdn.slice(-1) || '0')
       
       if (lastTwoDigits === '99') {
-        status = 'failed'
+        authentication_status = 'FAILED'
       } else if (lastDigit % 2 === 0) {
-        status = 'completed'
+        authentication_status = 'AUTHENTICATED'
       } else {
-        status = 'user_rejected'
+        authentication_status = 'FAILED'
       }
     }
     
     return res.json({ 
       request_id: requestId, 
-      status,
-      authentication_status: status === 'completed' ? 'AUTHENTICATED' : 'FAILED'
+      insights: { silent_auth: { authentication_status, status: { code: 'OK', message: 'Success' } } }
     })
   } catch (error) {
     const { status, data } = safeError(error)

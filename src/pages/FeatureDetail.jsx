@@ -205,7 +205,10 @@ function FeatureDetail({ token }) {
         setResult(data)
         pollCount++
 
-        const isFinal = data.status === 'completed' || data.status === 'failed' || pollCount >= maxPolls
+        const isFinal = (data.status === 'completed' || data.status === 'failed') ||
+          (data.insights?.qod && (data.insights.qod.status === 'AVAILABLE' || data.insights.qod.status === 'UNAVAILABLE')) ||
+          (data.insights?.silent_auth && (data.insights.silent_auth.authentication_status === 'AUTHENTICATED' || data.insights.silent_auth.authentication_status === 'FAILED')) ||
+          pollCount >= maxPolls
         if (!isFinal) {
           timerId = setTimeout(poll, 2000)
         } else {
@@ -234,7 +237,9 @@ function FeatureDetail({ token }) {
 
         setResult(data)
 
-        const isFinal = data.status === 'completed' || data.status === 'failed'
+        const isFinal = data.status === 'completed' || data.status === 'failed' ||
+          (data.insights?.qod && (data.insights.qod.status === 'AVAILABLE' || data.insights.qod.status === 'UNAVAILABLE')) ||
+          (data.insights?.silent_auth && (data.insights.silent_auth.authentication_status === 'AUTHENTICATED' || data.insights.silent_auth.authentication_status === 'FAILED'))
         if (isFinal && stopPollingRef.current) {
           stopPollingRef.current()
           stopPollingRef.current = null
