@@ -30,20 +30,34 @@ export function loginWithPin(pin) {
   if (!isAuthRequired()) {
     const token = createToken()
     authTokens.set(token, { expiresIn: null })
-    return { success: true, token }
+    return { success: true, token, expiresAt: null }
   }
   const pinHash = crypto.createHash('sha256').update(pin).digest('hex')
   const expectedHash = crypto.createHash('sha256').update(config.pinCode).digest('hex')
   if (pinHash === expectedHash) {
     const token = createToken()
-    authTokens.set(token, { expiresAt: Date.now() + TOKEN_TTL_MS })
-    return { success: true, token }
+    const expiresAt = Date.now() + TOKEN_TTL_MS
+    authTokens.set(token, { expiresAt })
+    return { success: true, token, expiresAt }
   }
   return { success: false, error: 'Invalid PIN' }
 }
 
 export function logoutToken(token) {
   authTokens.delete(token)
+}
+
+export function refreshToken(token) {
+  const entry = authTokens.get(token)
+  if (!entry) return null
+  if (entry.expiresAt && Date.now() > entry.expiresAt) {
+    authTokens.delete(token)
+    return null
+  }
+  const newToken = createToken()
+  authTokens.set(newToken, { expiresAt: Date.now() + TOKEN_TTL_MS })
+  authTokens.delete(token)
+  return newToken
 }
 
 export function cleanupExpiredTokens() {
@@ -659,9 +673,22 @@ router.post('/login', (req, res) => {
   }
   const result = loginWithPin(pin)
   if (result.success) {
-    return res.json({ token: result.token })
+    return res.json({ token: result.token, expiresAt: result.expiresAt })
   }
   return res.status(401).json({ error: result.error })
+})
+
+// Auth - Refresh Token
+router.post('/token/refresh', (req, res) => {
+  const token = req.headers.authorization
+  if (!token) {
+    return res.status(401).json({ error: 'Token is required' })
+  }
+  const newToken = refreshToken(token)
+  if (newToken) {
+    return res.json({ token: newToken, expiresAt: Date.now() + TOKEN_TTL_MS })
+  }
+  return res.status(401).json({ error: 'Invalid or expired token' })
 })
 
 export default router

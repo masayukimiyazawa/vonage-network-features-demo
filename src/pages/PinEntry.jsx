@@ -24,7 +24,7 @@ function PinEntry({ onVerified }) {
 
       if (res.ok) {
         localStorage.setItem(ACCESS_KEY, data.token)
-        onVerified(data.token)
+        onVerified(data.token, data.expiresAt)
       } else {
         setError(data.error || t('pinEntry.error'))
         setPin('')

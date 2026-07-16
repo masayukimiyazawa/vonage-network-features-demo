@@ -4,6 +4,7 @@ import { features } from '../features'
 import { featureDetails } from '../featureDetails'
 import { testExamples } from '../testExamples'
 import { useLanguage } from '../i18n/LanguageContext'
+import { useAuth } from '../AuthContext'
 
 const COUNTRY_CODES = ['XX']
 const pendingRequests = new Map()
@@ -22,11 +23,12 @@ if (typeof window !== 'undefined') {
   })
 }
 
-function FeatureDetail({ token }) {
+function FeatureDetail({ token, onTokenRefresh }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const feature = features.find((f) => f.id === id)
   const { t } = useLanguage()
+  const { expiresAt } = useAuth()
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
 
@@ -49,6 +51,32 @@ function FeatureDetail({ token }) {
       }
     }
   }, [])
+
+  // Proactive token refresh: check every minute, refresh if <5 minutes remain
+  useEffect(() => {
+    if (!token || !onTokenRefresh || !expiresAt) return
+
+    const checkAndRefresh = async () => {
+      const now = Date.now()
+      const fiveMinutes = 5 * 60 * 1000
+      if (expiresAt - now < fiveMinutes) {
+        try {
+          const res = await fetch('/api/token/refresh', {
+            method: 'POST',
+            headers: { Authorization: token },
+          })
+          if (res.ok) {
+            const data = await res.json()
+            onTokenRefresh(data.token, data.expiresAt)
+          }
+        } catch {}
+      }
+    }
+
+    const interval = setInterval(checkAndRefresh, 60 * 1000)
+    checkAndRefresh()
+    return () => clearInterval(interval)
+  }, [token, onTokenRefresh, expiresAt])
 
   const infoPanelRef = useRef(null)
   const mermaidPreRef = useRef(null)
@@ -105,6 +133,22 @@ function FeatureDetail({ token }) {
       return pendingRequests.get(key)
     }
 
+    const tryRefreshToken = async () => {
+      if (!token || !onTokenRefresh) return false
+      try {
+        const refreshRes = await fetch('/api/token/refresh', {
+          method: 'POST',
+          headers: { Authorization: token },
+        })
+        if (refreshRes.ok) {
+          const data = await refreshRes.json()
+          onTokenRefresh(data.token, data.expiresAt)
+          return true
+        }
+      } catch {}
+      return false
+    }
+
     const headers = {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: token } : {}),
@@ -118,6 +162,22 @@ function FeatureDetail({ token }) {
     }).then(async (res) => {
       pendingRequests.delete(key)
       if (res.status === 401) {
+        const refreshed = await tryRefreshToken()
+        if (refreshed) {
+          const retryHeaders = {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: token } : {}),
+            ...(options.headers || {}),
+          }
+          const retryRes = await fetch(url, {
+            ...options,
+            headers: retryHeaders,
+            body: options.body ? JSON.stringify(options.body) : undefined,
+          })
+          if (retryRes.ok) {
+            return retryRes.json()
+          }
+        }
         navigateRef.current('/pin')
         throw new Error('Unauthorized')
       }

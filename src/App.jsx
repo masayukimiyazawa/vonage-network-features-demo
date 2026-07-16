@@ -4,10 +4,11 @@ import Layout from './components/Layout'
 import Home from './pages/Home'
 import FeatureDetail from './pages/FeatureDetail'
 import PinEntry from './pages/PinEntry'
+import { useAuth } from './AuthContext'
 
 function App() {
   const [authRequired, setAuthRequired] = useState(null)
-  const [token, setToken] = useState(localStorage.getItem('auth_token'))
+  const { token, expiresAt, login, updateToken } = useAuth()
 
   useEffect(() => {
     fetch('/api/config')
@@ -26,10 +27,14 @@ function App() {
     )
   }
 
+  const handleVerified = (newToken, newExpiresAt) => {
+    login(newToken, newExpiresAt)
+  }
+
   if (authRequired && !token) {
     return (
       <Routes>
-        <Route path="/pin" element={<PinEntry onVerified={setToken} />} />
+        <Route path="/pin" element={<PinEntry onVerified={handleVerified} />} />
         <Route path="*" element={<Navigate to="/pin" replace />} />
       </Routes>
     )
@@ -39,7 +44,7 @@ function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
-        <Route path="feature/:id" element={<FeatureDetail token={token} />} />
+        <Route path="feature/:id" element={<FeatureDetail token={token} onTokenRefresh={updateToken} />} />
         <Route path="/pin" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
