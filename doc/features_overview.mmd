@@ -1,0 +1,66 @@
+graph TB
+    subgraph IdentityInsights["🛡️ Identity Insights (6 Features)"]
+        direction TB
+        SIM_Swap["🔄 SIM Swap\nPOST /sim-swap\nDetect recent SIM changes"]
+        Subscriber_Match["✅ Subscriber Match\nPOST /subscriber-match\nVerify subscriber identity"]
+        Roaming["🌍 Roaming\nPOST /roaming\nDetect network roaming status"]
+        Reachability["📱 Reachability\nPOST /reachability\nCheck device connectivity"]
+        Device_Swap["📲 Device Swap\nPOST /device-swap\nDetect device (IMEI) changes"]
+        Location_Verification["📍 Location Verification\nPOST /location-verification\nVerify claimed vs actual location"]
+    end
+
+    subgraph DeviceQuality["📍 Device & Network Quality (2 Features)"]
+        direction TB
+        Device_Location["🗺️ Device Location Retrieval\nPOST /device-location\nCellular triangulation (CAMARA)"]
+        QoD["⚡ Quality on Demand\nPOST /qod + GET /qod/:id\nNetwork QoS optimization"]
+    end
+
+    subgraph Verify["🔐 Verify (1 Feature)"]
+        direction TB
+        Silent_Auth["🔐 Silent Authentication\nPOST /silent-auth + GET /silent-auth/:id/verify\nPasswordless auth via mobile network"]
+    end
+
+    subgraph Additional["📋 Additional Insights (3 Features)"]
+        direction TB
+        Format["📞 Number Format\nPOST /format\nValidate & format phone numbers"]
+        Original_Carrier["📡 Original Carrier\nPOST /original-carrier\nGet original network operator"]
+        Current_Carrier["📡 Current Carrier\nPOST /current-carrier\nGet current network operator"]
+    end
+
+    subgraph CommonFlow["🔄 Common Request Flow"]
+        direction LR
+        Input["Input: msisdn + country"]
+        Validation["validateBody()\n- msisdn: 7-15 digits\n- country: ISO 3166-1 alpha-2"]
+        VonageCall["Try Vonage API\n(Basic Auth)"]
+        MockFallback["Fallback: Virtual Operator\nDeterministic Mock Data"]
+        Response["Return JSON Response"]
+    end
+
+    subgraph AsyncFlow["⏳ Async/Polling Flow (QoD, Silent Auth)"]
+        direction LR
+        Create["POST Creates Session\nReturns request_id"]
+        Poll["GET /endpoint/:id\nPoll every 2s (max 15x)"]
+        Cache["deterministicResults Map\nStores session state"]
+        Final["Final Status:\nAVAILABLE/UNAVAILABLE\nAUTHENTICATED/FAILED"]
+    end
+
+    IdentityInsights --> CommonFlow
+    DeviceQuality --> CommonFlow
+    Verify --> CommonFlow
+    Additional --> CommonFlow
+    DeviceQuality --> AsyncFlow
+    Verify --> AsyncFlow
+
+    classDef identity fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    classDef device fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef verify fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef additional fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    classDef flow fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    classDef async fill:#fff8e1,stroke:#f9a825,stroke-width:2px
+
+    class IdentityInsights,SIM_Swap,Subscriber_Match,Roaming,Reachability,Device_Swap,Location_Verification identity
+    class DeviceQuality,Device_Location,QoD device
+    class Verify,Silent_Auth verify
+    class Additional,Format,Original_Carrier,Current_Carrier additional
+    class CommonFlow,Input,Validation,VonageCall,MockFallback,Response flow
+    class AsyncFlow,Create,Poll,Cache,Final async

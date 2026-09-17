@@ -1,0 +1,74 @@
+graph TB
+    subgraph Providers["📦 Context Providers (main.jsx)"]
+        BrowserRouter["BrowserRouter"]
+        LanguageProvider["LanguageProvider"]
+        AuthProvider["AuthProvider"]
+    end
+
+    subgraph CoreComponents["🧩 Core Components"]
+        App["App.jsx"]
+        Layout["Layout.jsx"]
+        Outlet["Outlet (React Router)"]
+    end
+
+    subgraph Pages["📄 Pages"]
+        Home["Home.jsx"]
+        FeatureDetail["FeatureDetail.jsx"]
+        PinEntry["PinEntry.jsx"]
+    end
+
+    subgraph Contexts["🔄 React Contexts"]
+        LanguageContext["LanguageContext.jsx"]
+        AuthContext["AuthContext.jsx"]
+    end
+
+    subgraph Data["📊 Data Modules"]
+        FeaturesJS["features.js (10 features)"]
+        FeatureDetailsJS["featureDetails.js (diagrams + keyPoints)"]
+        TestExamplesJS["testExamples.js"]
+        TranslationsJS["translations.js (en/ja)"]
+    end
+
+    subgraph FeatureComponents["🔧 FeatureDetail Sub-components"]
+        MermaidDiagram["Mermaid Renderer (dynamic import)"]
+        TestForm["Test Form (MSISDN + Country)"]
+        TestExamplesTable["Test Examples Table"]
+        ResultDisplay["JSON Result Display"]
+        PollingIndicator["Polling Indicator"]
+        KeyPoints["Key Points Grid"]
+        DiagramTabs["Diagram Tabs (sync/async)"]
+    end
+
+    subgraph UIComponents["🎨 UI Components"]
+        LanguageSwitcher["LanguageSwitcher.jsx"]
+        Spinner["Spinner (CSS)"]
+        Button["Button (CSS classes)"]
+        Card["Card (CSS classes)"]
+        Form["Form Elements (CSS)"]
+    end
+
+    Providers --> CoreComponents
+    CoreComponents --> Pages
+    CoreComponents --> Contexts
+    Pages --> Data
+    Pages --> FeatureComponents
+    Pages --> UIComponents
+    FeatureDetail --> FeatureComponents
+    Layout --> UIComponents
+    Layout --> Pages
+
+    classDef provider fill:#bbdefb,stroke:#1565c0,stroke-width:2px
+    classDef core fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    classDef page fill:#ffe0b2,stroke:#ef6c00,stroke-width:2px
+    classDef context fill:#f8bbd0,stroke:#c2185b,stroke-width:2px
+    classDef data fill:#e1bee7,stroke:#8e24aa,stroke-width:2px
+    classDef featureComp fill:#fff9c4,stroke:#fbc02d,stroke-width:2px
+    classDef uiComp fill:#b2dfdb,stroke:#00695c,stroke-width:2px
+
+    class Providers,BrowserRouter,LanguageProvider,AuthProvider provider
+    class CoreComponents,App,Layout,Outlet core
+    class Pages,Home,FeatureDetail,PinEntry page
+    class Contexts,LanguageContext,AuthContext context
+    class Data,FeaturesJS,FeatureDetailsJS,TestExamplesJS,TranslationsJS data
+    class FeatureComponents,MermaidDiagram,TestForm,TestExamplesTable,ResultDisplay,PollingIndicator,KeyPoints,DiagramTabs featureComp
+    class UIComponents,LanguageSwitcher,Spinner,Button,Card,Form uiComp

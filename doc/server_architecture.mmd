@@ -1,0 +1,100 @@
+graph TB
+    subgraph EntryPoint["🚀 Entry Point (server/index.js)"]
+        ExpressApp["Express App"]
+        Middleware["Global Middleware"]
+        Routes["Route Registration"]
+        StaticServer["Static File Server"]
+        Listen["Listen on Port 3001"]
+    end
+
+    subgraph Middleware["🔒 Middleware Stack"]
+        CORS["cors()"]
+        RateLimiter["express-rate-limit (100/15min)"]
+        JSONParser["express.json (10kb limit)"]
+        SecurityHeaders["Security Headers (X-Content-Type-Options, X-Frame-Options, X-XSS-Protection)"]
+        HealthCheck["/_health, /api/health"]
+        ConfigEndpoint["/api/config"]
+    end
+
+    subgraph AuthMiddleware["🔐 Authentication Layer"]
+        AuthCheck["Auth Middleware (/api/*)"]
+        IsAuthRequired["isAuthRequired() - checks config.pinCode"]
+        TokenValidation["isTokenValid() - Map lookup + expiry"]
+        LoginEndpoint["POST /api/login"]
+        LogoutEndpoint["POST /api/logout"]
+        RefreshEndpoint["POST /api/token/refresh"]
+    end
+
+    subgraph FeatureRoutes["📡 Feature API Routes (server/routes.js)"]
+        InsightsRoutes["Identity Insights Routes"]
+        SIMSwap["POST /sim-swap"]
+        SubscriberMatch["POST /subscriber-match"]
+        Roaming["POST /roaming"]
+        Reachability["POST /reachability"]
+        DeviceSwap["POST /device-swap"]
+        LocationVerification["POST /location-verification"]
+        DeviceLocation["POST /device-location"]
+        Format["POST /format"]
+        OriginalCarrier["POST /original-carrier"]
+        CurrentCarrier["POST /current-carrier"]
+        
+        AsyncRoutes["Async / Polling Routes"]
+        QoDCreate["POST /qod"]
+        QoDStatus["GET /qod/:id"]
+        SilentAuthStart["POST /silent-auth"]
+        SilentAuthStatus["GET /silent-auth/:id"]
+        SilentAuthVerify["POST /silent-auth/:id/verify"]
+    end
+
+    subgraph VonageClient["☁️ Vonage API Client (server/client.js)"]
+        AxiosInstance["axios.create()"]
+        BaseURL["baseURL: https://api-eu.vonage.com/v1"]
+        BasicAuth["auth: { username: apikey, password: apisecret }"]
+        Timeout["timeout: 30s"]
+    end
+
+    subgraph ConfigModule["⚙️ Configuration (server/config.js)"]
+        DotEnv["dotenv.config()"]
+        APIKey["VONAGE_API_KEY"]
+        APISecret["VONAGE_API_SECRET"]
+        APIHost["VONAGE_API_HOST (default: api-eu.vonage.com)"]
+        ServerPort["SERVER_PORT (default: 3001)"]
+        PinCode["VITE_PIN_CODE"]
+    end
+
+    subgraph MockData["🧪 Virtual Operator / Mock System (in routes.js)"]
+        VirtualOperators["VIRTUAL_OPERATORS array (10 numbers)"]
+        DeterministicMaps["Response Maps per Feature (SIM_SWAP_RESPONSES, etc.)"]
+        PollingCache["deterministicResults Map (for QoD/Silent Auth polling)"]
+        RequestIDGen["crypto.randomUUID()"]
+        Validation["validateBody() - msisdn regex + country ISO"]
+        SafeError["safeError() - normalized error responses"]
+    end
+
+    EntryPoint --> Middleware
+    EntryPoint --> AuthMiddleware
+    EntryPoint --> FeatureRoutes
+    EntryPoint --> StaticServer
+    Middleware --> AuthMiddleware
+    AuthMiddleware --> FeatureRoutes
+    FeatureRoutes --> VonageClient
+    FeatureRoutes --> MockData
+    VonageClient --> ConfigModule
+    MockData --> ConfigModule
+    AuthMiddleware --> ConfigModule
+
+    classDef entry fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    classDef middleware fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef auth fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef feature fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    classDef vonage fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    classDef config fill:#f1f8e9,stroke:#689f38,stroke-width:2px
+    classDef mock fill:#fff8e1,stroke:#f9a825,stroke-width:2px
+
+    class EntryPoint,ExpressApp,Middleware,Routes,StaticServer,Listen entry
+    class Middleware,CORS,RateLimiter,JSONParser,SecurityHeaders,HealthCheck,ConfigEndpoint middleware
+    class AuthMiddleware,AuthCheck,IsAuthRequired,TokenValidation,LoginEndpoint,LogoutEndpoint,RefreshEndpoint auth
+    class FeatureRoutes,InsightsRoutes,SIMSwap,SubscriberMatch,Roaming,Reachability,DeviceSwap,LocationVerification,DeviceLocation,Format,OriginalCarrier,CurrentCarrier,AsyncRoutes,QoDCreate,QoDStatus,SilentAuthStart,SilentAuthStatus,SilentAuthVerify feature
+    class VonageClient,AxiosInstance,BaseURL,BasicAuth,Timeout vonage
+    class ConfigModule,DotEnv,APIKey,APISecret,APIHost,ServerPort,PinCode config
+    class MockData,VirtualOperators,DeterministicMaps,PollingCache,RequestIDGen,Validation,SafeError mock

@@ -1,0 +1,55 @@
+graph TB
+    subgraph Client["Frontend (React + Vite)"]
+        direction TB
+        Router["React Router v6"]
+        Layout["Layout Component"]
+        Home["Home Page"]
+        FeatureDetail["Feature Detail Page"]
+        PinEntry["PIN Entry Page"]
+        LangCtx["Language Context (i18n)"]
+        AuthCtx["Auth Context (Token Management)"]
+        MermaidRenderer["Mermaid Diagram Renderer"]
+    end
+
+    subgraph Server["Backend (Express.js)"]
+        direction TB
+        Express["Express Server"]
+        RateLimit["Rate Limiter (100 req/15min)"]
+        CORS["CORS Middleware"]
+        AuthMiddleware["Auth Middleware"]
+        ConfigEndpoint["/api/config"]
+        AuthEndpoints["/api/login, /api/logout, /api/token/refresh"]
+        FeatureRoutes["Feature API Routes"]
+        StaticFiles["Static File Server (dist/)"]
+        SPAFallback["SPA Fallback"]
+    end
+
+    subgraph VonageAPI["Vonage APIs"]
+        direction TB
+        IdentityInsights["Identity Insights API"]
+        DeviceLocation["Device Location API"]
+        QoD["Quality on Demand API"]
+        VerifyV2["Verify v2 API (Silent Auth)"]
+    end
+
+    subgraph MockData["Virtual Operator / Mock Data"]
+        direction TB
+        VirtualOps["Virtual Operator Numbers (990123400-990123499)"]
+        DeterministicResponses["Deterministic Mock Responses"]
+        PollingCache["Polling Result Cache"]
+    end
+
+    Client --> Server
+    Server --> VonageAPI
+    Server -.-> MockData
+    FeatureRoutes --> MockData
+
+    classDef client fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    classDef server fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef vonage fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef mock fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+
+    class Client,Router,Layout,Home,FeatureDetail,PinEntry,LangCtx,AuthCtx,MermaidRenderer client
+    class Server,Express,RateLimit,CORS,AuthMiddleware,ConfigEndpoint,AuthEndpoints,FeatureRoutes,StaticFiles,SPAFallback server
+    class VonageAPI,IdentityInsights,DeviceLocation,QoD,VerifyV2 vonage
+    class MockData,VirtualOps,DeterministicResponses,PollingCache mock

@@ -1,0 +1,89 @@
+sequenceDiagram
+    autonumber
+    participant User as User
+    participant Browser as Browser (React App)
+    participant Server as Express Backend
+    participant Vonage as Vonage API
+    participant Mock as Virtual Operator/Mock
+
+    Note over User,Mock: Application Startup
+    Browser->>Server: GET /api/config
+    Server-->>Browser: { authRequired: true/false }
+
+    alt authRequired = true AND no token
+        Browser->>User: Show PIN Entry Page
+        User->>Browser: Enter PIN
+        Browser->>Server: POST /api/login { pin }
+        Server->>Server: SHA256 hash PIN, compare with config.pinCode
+        alt Valid PIN
+            Server-->>Browser: { token, expiresAt }
+            Browser->>Browser: Store token in localStorage + AuthContext
+            Browser->>User: Redirect to Home
+        else Invalid PIN
+            Server-->>Browser: 401 { error: "Invalid PIN" }
+            Browser->>User: Show error
+        end
+    else authRequired = false OR valid token exists
+        Browser->>User: Show Home Page
+    end
+
+    Note over User,Mock: Feature Testing Flow
+    User->>Browser: Select Feature (e.g., SIM Swap)
+    Browser->>Server: GET /feature/sim-swap (SPA route)
+    Server-->>Browser: index.html (React app)
+    Browser->>User: Render FeatureDetail page with Mermaid diagram
+
+    User->>Browser: Enter MSISDN + Country, click "Send"
+    Browser->>Server: POST /api/sim-swap { msisdn, country }
+    
+    alt Vonage API credentials configured
+        Server->>Vonage: POST /v1/insights/sim-swap (Basic Auth)
+        Vonage->>Vonage: Query MNO via SS7/Diameter
+        Vonage-->>Server: { has_swapped, swap_date, status }
+        Server-->>Browser: Vonage API Response
+    else Vonage API fails / no credentials
+        Server->>Mock: Check Virtual Operator list
+        alt MSISDN in Virtual Operators
+            Mock-->>Server: Deterministic mock response
+            Server-->>Browser: Mock Response
+        else MSISDN not in list
+            Mock-->>Server: Error: Invalid number
+            Server-->>Browser: 400 Error
+        end
+    end
+
+    Browser->>User: Display JSON Response + Update Diagram
+
+    Note over User,Mock: Async Features (QoD, Silent Auth)
+    User->>Browser: Test QoD / Silent Auth
+    Browser->>Server: POST /api/qod { msisdn, country }
+    Server->>Mock: Create session, store in polling cache
+    Server-->>Browser: { request_id, insights: { qod: {...} } }
+    Browser->>Browser: Start polling /api/qod/{request_id}
+    
+    loop Every 2 seconds (max 15 polls)
+        Browser->>Server: GET /api/qod/{request_id}
+        Server->>Mock: Retrieve from polling cache
+        Mock-->>Server: Cached result with status
+        Server-->>Browser: Updated status
+        alt status = AVAILABLE/UNAVAILABLE
+            Browser->>Browser: Stop polling, show final result
+        end
+    end
+
+    Note over User,Mock: Token Refresh (Proactive)
+    Browser->>Browser: Every 60s: Check token expiry
+    alt expiresAt - now < 5 minutes
+        Browser->>Server: POST /api/token/refresh (Authorization: token)
+        Server->>Server: Validate token, create new token
+        Server-->>Browser: { token, expiresAt }
+        Browser->>Browser: Update AuthContext + localStorage
+    end
+
+    Note over User,Mock: Logout
+    User->>Browser: Click Logout
+    Browser->>Server: POST /api/logout (Authorization: token)
+    Server->>Server: Delete token from memory Map
+    Server-->>Browser: { success: true }
+    Browser->>Browser: Clear localStorage, AuthContext
+    Browser->>User: Redirect to /pin
